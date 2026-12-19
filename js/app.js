@@ -2,7 +2,7 @@ import {
   AFDELINGEN, ALGEMEEN, MENSEN, KIJKERS, DAGEN, DAGEN_LANG, VANDAAG, ROOSTER,
   BERICHTEN, TAKEN, VERZOEKEN, CHECKLISTS, STANDAARD_AF, MELDINGEN, HERKENNING,
   VERTALINGEN, WEEK, TALEN,
-} from "./data.js";
+} from "./data.js?v=20261219b";
 
 /* ---------------- iconen ---------------- */
 const P = {
@@ -460,7 +460,7 @@ function paginaMeer() {
   <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
-  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk</p>`;
+  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 19 december, middag</p>`;
 }
 
 /* ---------------- stijl van de app ---------------- */
@@ -523,7 +523,13 @@ function installKnop() {
   if (installVraag) return `<button class="knop klein" style="margin-top:12px" data-actie="installeer">Installeer de app</button>`;
   return `<p class="klein" style="margin:10px 0 0">iPhone: tik op Delen en dan Zet op beginscherm. Android: menu en dan App installeren.</p>`;
 }
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) {
+  // Komt er een nieuwe versie binnen terwijl de app open staat, dan één keer verversen
+  const hadVersie = !!navigator.serviceWorker.controller;
+  let ververst = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadVersie && !ververst) { ververst = true; location.reload(); } });
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").then((r) => r.update()).catch(() => {}));
+}
 
 /* ---------------- foto verkleinen ---------------- */
 function verklein(bestand) {
