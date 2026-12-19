@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" data-stijl="standaard">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,8 +8,9 @@
   <title>Paal 17 Team · demo</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233F3C39'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='26' font-weight='300' fill='%23FFF8F0' text-anchor='middle'%3E17%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.bunny.net">
-  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=lato:400,700|quicksand:400,500,600">
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=inter:400,500,600,700|lato:400,700|quicksand:400,500,600">
   <link rel="stylesheet" href="css/app.css">
+  <script>try { var st = localStorage.getItem("paal17-stijl"); if (st === "paal17" || st === "standaard") document.documentElement.dataset.stijl = st; } catch (e) {}</script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icoon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,6 +25,7 @@
         <span class="merk-woord">PAAL 17</span><span class="merk-sub">TEXEL · TEAM</span>
       </a>
       <nav id="nav-zij" class="nav-zij"></nav>
+      <div class="zij-stijl" id="zij-stijl"></div>
       <p class="zij-voet">Gemaakt door AutomatischWerk</p>
     </aside>
 

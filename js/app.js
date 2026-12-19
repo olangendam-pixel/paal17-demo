@@ -294,7 +294,7 @@ function berichtHtml(b, kanaal) {
     const afd = b.suggestieAfd || herken(b.tekst, kanaal) || kanaal;
     tip = `<div class="collega-tip"><span class="avatar collega">${ic("collega").replace("<svg", '<svg style="width:15px;height:15px"')}</span>
       <div style="flex:1"><div><strong>Digitale collega:</strong> dit klinkt als een klus voor ${esc(afdNaam(afd))}. Zal ik er een taak van maken?</div>
-      <div class="bericht-voet"><button class="mini-knop" style="background:var(--donker);color:var(--creme);border-color:var(--donker)" data-actie="maak-taak" data-kanaal="${kanaal}" data-id="${b.id}" data-afd="${afd}">Ja, maak taak</button><button class="mini-knop" data-actie="tip-weg" data-kanaal="${kanaal}" data-id="${b.id}">Nee, dank je</button></div></div></div>`;
+      <div class="bericht-voet"><button class="mini-knop primair" data-actie="maak-taak" data-kanaal="${kanaal}" data-id="${b.id}" data-afd="${afd}">Ja, maak taak</button><button class="mini-knop" data-actie="tip-weg" data-kanaal="${kanaal}" data-id="${b.id}">Nee, dank je</button></div></div></div>`;
   }
   return `<div class="${klassen}">
     <div class="bericht-kop">${b.urgent ? '<span class="stip"></span>' : ""}<span class="naam">${esc(mens(b.van).naam)}</span><span class="klein">${b.tijd}</span>${b.urgent ? '<span class="label urgent">Urgent</span>' : ""}${b.mededeling ? '<span class="label">Mededeling</span>' : ""}</div>
@@ -457,9 +457,28 @@ function paginaMeer() {
     ${item("team", "Team", "Wie werkt er vandaag")}
     ${item("meldingen", "Meldingen en instellingen", "Wanneer je een melding krijgt")}
   </ul>
+  <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
   <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk</p>`;
+}
+
+/* ---------------- stijl van de app ---------------- */
+const STIJLEN = [["standaard", "Standaard"], ["paal17", "Paal 17"]];
+const huidigeStijl = () => document.documentElement.dataset.stijl || "standaard";
+function stijlKeuze() {
+  return `<div class="keuze" role="group" aria-label="Stijl van de app" style="grid-template-columns:1fr 1fr">${STIJLEN.map(([w, n]) => `<button data-actie="stijl" data-waarde="${w}" aria-pressed="${huidigeStijl() === w}">${n}</button>`).join("")}</div>`;
+}
+function zetStijl(w) {
+  document.documentElement.dataset.stijl = w;
+  try { localStorage.setItem("paal17-stijl", w); } catch {}
+  const kleur = w === "paal17" ? "#FFF8F0" : "#FFFFFF";
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", kleur);
+  tekenStijlZij();
+}
+function tekenStijlZij() {
+  const plek = document.getElementById("zij-stijl");
+  if (plek) plek.innerHTML = `<span class="klein">Stijl van de app</span>${stijlKeuze()}`;
 }
 
 /* ---------------- rondleiding ---------------- */
@@ -662,6 +681,7 @@ document.addEventListener("click", (e) => {
     }
     case "instelling": (S.instellingen[S.kijker] = S.instellingen[S.kijker] || {})[d.kanaal] = d.waarde; teken(); return;
     case "dm": toast(`Bericht aan ${mens(d.id).naam} gaat via de app, niet via je eigen nummer`); return;
+    case "stijl": zetStijl(d.waarde); teken(); toast(d.waarde === "paal17" ? "Stijl Paal 17" : "Stijl Standaard"); return;
     case "origineel": if (toonOrigineel.has(d.id)) toonOrigineel.delete(d.id); else toonOrigineel.add(d.id); teken(); return;
     case "taal": S.taal[S.kijker] = d.waarde; tekenKijker(); teken(); toast(d.waarde === "en" ? "Berichten worden vertaald naar het Engels" : "Berichten in het Nederlands"); return;
     case "uitnodigen": uitnodigVenster(); return;
@@ -766,5 +786,6 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("venster").hidden) sluitVenster(); });
 window.addEventListener("hashchange", () => { kanaalTab = "berichten"; teken(); });
 
+zetStijl(huidigeStijl());
 tekenKijker();
 teken();
