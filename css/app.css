@@ -293,3 +293,68 @@ a.kaart { text-decoration: none; display: block; }
 .veld input, .veld select, .veld textarea { width: 100%; min-width: 0; }
 .dienst-tijd { white-space: nowrap; }
 .dienst > div:nth-child(2) { min-width: 0; }
+
+/* ---------- ronde 2: rondleiding, taal, foto, weekoverzicht, uitnodigen ---------- */
+.verborgen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rondleiding-start { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 14px; font: inherit; color: inherit; }
+.rondleiding-start .kanaal-icoon { background: var(--donker); color: var(--creme); }
+
+.tour {
+  position: sticky; top: 64px; z-index: 15; margin: -6px 0 16px;
+  background: var(--donker); color: var(--creme); border-radius: 18px; padding: 14px 16px 16px;
+  box-shadow: 0 10px 30px rgba(39,37,36,.28);
+}
+.tour .klein { color: #CFC6BB; }
+.tour-kop { display: flex; justify-content: space-between; align-items: center; }
+.tour-stop { background: none; border: 0; color: #CFC6BB; font-size: 13px; text-decoration: underline; padding: 4px; }
+.tour-titel { font-family: var(--kop-font); font-size: 19px; font-weight: 600; margin-top: 4px; }
+.tour p { margin: 4px 0 10px; color: #E9E1D7; font-size: 15px; }
+.tour-voortgang { height: 4px; border-radius: 999px; background: rgba(255,248,240,.15); overflow: hidden; }
+.tour-voortgang span { display: block; height: 100%; background: var(--creme); transition: width .3s; }
+.tour-knoppen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.tour .knop { border-color: var(--creme); background: var(--creme); color: var(--donker); }
+.tour .knop.licht { background: transparent; color: var(--creme); border-color: rgba(255,248,240,.35); }
+@media (min-width: 900px) { .tour { top: 72px; } }
+
+.foto { display: block; max-width: 100%; max-height: 320px; border-radius: 10px; margin-top: 8px; object-fit: cover; }
+.vertaal-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 2px 0; border: 0; background: none; font-size: 12px; color: var(--zacht); text-decoration: underline; text-underline-offset: 2px; }
+.vertaal-link svg { width: 14px; height: 14px; }
+.camera { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--lijn); background: var(--wit); display: grid; place-items: center; flex: none; cursor: pointer; position: relative; }
+.camera svg { width: 21px; height: 21px; }
+.camera input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.camera:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.week-cijfers .getal { font-family: var(--kop-font); font-size: 26px; font-weight: 600; color: var(--donker); line-height: 1.1; }
+.week-cijfers .getal small { font-size: 14px; font-weight: 500; }
+.week-cijfers .uitleg { font-size: 12px; color: var(--zacht); line-height: 1.3; margin-top: 2px; }
+.week-cijfers .trend { font-size: 12px; font-weight: 700; color: var(--groen); margin-top: 4px; }
+.staafjes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--lijn); }
+.staaf { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.staaf-blok { width: 100%; max-width: 28px; border-radius: 6px 6px 2px 2px; background: var(--zand); }
+.staaf.nu .staaf-blok { background: var(--donker); }
+.staaf-getal { font-size: 12px; color: var(--zacht); }
+.staaf-dag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--zacht); }
+.staaf.nu .staaf-dag, .staaf.nu .staaf-getal { color: var(--donker); font-weight: 700; }
+.meest { display: grid; grid-template-columns: 110px 1fr 30px; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+.meest-balk { height: 8px; border-radius: 999px; background: var(--zand); overflow: hidden; }
+.meest-balk span { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+.uitnodig-code { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 16px 0; padding: 16px; border: 1px dashed var(--accent); border-radius: 14px; background: var(--creme); }
+.uitnodig-code .code { font-family: var(--kop-font); font-size: 30px; font-weight: 600; letter-spacing: .3em; color: var(--donker); }
+
+/* rondleiding compacter en licht, zodat hij niet met het donkere welkomstblok botst */
+.tour { background: var(--wit); color: var(--tekst); border: 1px solid var(--donker); padding: 10px 14px 12px; border-radius: 16px; box-shadow: 0 8px 24px rgba(39,37,36,.16); }
+.tour .klein, .tour-stop { color: var(--zacht); }
+.tour-titel { font-size: 16px; margin-top: 2px; color: var(--donker); }
+.tour p { color: var(--tekst); font-size: 14px; line-height: 1.4; margin: 2px 0 8px; }
+.tour-voortgang { background: var(--zand); }
+.tour-voortgang span { background: var(--donker); }
+.tour-knoppen { margin-top: 8px; }
+.tour .knop { min-height: 38px; background: var(--donker); color: var(--creme); border-color: var(--donker); }
+.tour .knop.licht { background: var(--wit); color: var(--donker); border-color: var(--lijn); }
+.kijker select { max-width: 200px; }
+
+/* lijsten met icoon: altijd naast elkaar (a.kaart zette ze op block) */
+.kaart.kanaal-rij { display: flex; }
+.lijst > li { min-width: 0; }
+.kanaal-tekst .voorbeeld { max-width: 100%; }

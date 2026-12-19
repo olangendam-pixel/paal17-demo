@@ -21,6 +21,7 @@ export const MENSEN = {
   daan: { naam: "Daan", afd: "bediening", rol: "Bediening" },
   fleur: { naam: "Fleur", afd: "bediening", rol: "Bar" },
   milan: { naam: "Milan", afd: "bediening", rol: "Bediening" },
+  marta: { naam: "Marta", afd: "bediening", rol: "Bediening", taal: "en" },
   tom: { naam: "Tom", afd: "keuken", rol: "Kok" },
   sofie: { naam: "Sofie", afd: "keuken", rol: "Sous chef" },
   mehmet: { naam: "Mehmet", afd: "keuken", rol: "Afwas" },
@@ -34,7 +35,7 @@ export const MENSEN = {
 };
 
 // Wie je kunt zijn in de demo
-export const KIJKERS = ["sanne", "lisa", "tom", "ahmed"];
+export const KIJKERS = ["sanne", "lisa", "marta", "tom", "ahmed"];
 
 export const DAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 export const DAGEN_LANG = ["Maandag 12 juli", "Dinsdag 13 juli", "Woensdag 14 juli", "Donderdag 15 juli", "Vrijdag 16 juli", "Zaterdag 17 juli", "Zondag 18 juli"];
@@ -47,6 +48,7 @@ export const ROOSTER = {
   yara: ["16:00 tot 00:00", "16:00 tot 00:00", "16:00 tot 00:00", null, null, "10:00 tot 18:00", "10:00 tot 18:00"],
   daan: [null, "10:00 tot 18:00", "16:00 tot 00:00", "10:00 tot 18:00", "16:00 tot 00:00", "16:00 tot 00:00", null],
   fleur: ["10:00 tot 18:00", "10:00 tot 18:00", null, null, "16:00 tot 00:00", "16:00 tot 00:00", "16:00 tot 00:00"],
+  marta: ["16:00 tot 00:00", null, "16:00 tot 00:00", "16:00 tot 00:00", null, "10:00 tot 18:00", "10:00 tot 18:00"],
   milan: [null, null, "10:00 tot 18:00", "10:00 tot 18:00", "10:00 tot 18:00", "10:00 tot 18:00", null],
   tom: ["11:00 tot 20:00", "11:00 tot 20:00", "11:00 tot 20:00", null, null, "14:00 tot 23:00", "14:00 tot 23:00"],
   sofie: [null, "14:00 tot 23:00", "14:00 tot 23:00", "14:00 tot 23:00", "14:00 tot 23:00", null, "11:00 tot 20:00"],
@@ -117,6 +119,7 @@ export const TAKEN = [
   { id: "t9", titel: "Messen naar de slijper", afd: "keuken", wie: "tom", deadline: "Vrijdag", status: "open", urgent: false, kanaal: "keuken" },
   { id: "t10", titel: "Contract visleverancier tekenen", afd: "management", wie: "sanne", deadline: "Vrijdag", status: "open", urgent: false, kanaal: "management" },
   { id: "t11", titel: "Twee extra mensen zaterdag regelen", afd: "management", wie: "sanne", deadline: "Donderdag", status: "bezig", urgent: false, kanaal: "management" },
+  { id: "t13", titel: "Terras opruimen na het onweer", afd: "bediening", wie: "marta", deadline: "Vandaag 18:00", status: "open", urgent: false, kanaal: "bediening" },
   { id: "t12", titel: "Strandhuisje 4 nieuwe sleutel", afd: "strandhuisjes", wie: "noor", deadline: "Morgen", status: "open", urgent: false, kanaal: "strandhuisjes" },
 ];
 
@@ -154,3 +157,42 @@ export const HERKENNING = [
   { woorden: ["woonunit", "unit "], afd: "woningen" },
   { woorden: ["strandhuisje", "huisje"], afd: "strandhuisjes" },
 ];
+
+// Vertalingen die de digitale collega maakt voor wie de app in het Engels leest
+export const VERTALINGEN = {
+  a1: "Welcome to all new colleagues who started this week. Questions? Ask them in your department's channel.",
+  a2: "Code yellow for thunderstorms this afternoon from 15:00. Close the parasols in time and bring loose items inside from the terrace.",
+  m1: "The contract with the new fish supplier must be signed this week.",
+  m2: "Saturday the terrace is fully booked. We need two extra people in service.",
+  m3: "Revenue yesterday 14% above last year. Well done everyone.",
+  b1: "Group of 24 arriving at 18:00. Please keep tables 20 to 25 free.",
+  b2: "The card machine at the bar keeps shutting down.",
+  b3: "Who can take over my late shift on Saturday?",
+  k1: "The knives are blunt. Can the sharpener come by this week?",
+  k2: "Today's special: grilled sea bass with Texel potatoes.",
+  k3: "Dishwasher shows error code E4.",
+  vk1: "The vegetable supplier's refrigerated truck now comes on Tuesday and Friday.",
+  vk2: "Shrimp almost gone. We need 10 extra kilos for the weekend.",
+  va1: "Beer delivery is tomorrow at 08:00. Please keep the back entrance clear.",
+  va2: "Napkins and straws are almost gone.",
+  f1: "Cold room 2 is leaking again. I put a bucket under it.",
+  f2: "The boardwalk at the beach entrance is loose. Someone could trip over it.",
+  f3: "The waste containers are full. Collection only comes on Thursday.",
+  w1: "Shower in living unit 3 is broken. Residents can shower in unit 5 for now.",
+  w2: "The cleaning schedule for the living units is posted at the entrance.",
+  s1: "Beach huts 7 and 8 became available on Saturday. They are back online.",
+  s2: "Key to hut 4 is lost. The spare key is at reception.",
+};
+
+// Cijfers van deze week voor de leiding (verzonnen)
+export const WEEK = {
+  takenAf: 38,
+  takenAfVorige: 29,
+  opgepaktMinuten: 22,
+  opgepaktVorige: 41,
+  mededelingGelezen: 88,
+  storingen: [["Koelcellen", 6], ["Pinautomaten", 4], ["Woonunits", 3], ["Strandopgang", 2]],
+  perDag: [5, 7, 6, 4, 8, 5, 3],
+};
+
+export const TALEN = [["nl", "Nederlands"], ["en", "English"]];
