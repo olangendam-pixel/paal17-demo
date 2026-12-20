@@ -552,3 +552,14 @@ html[data-stijl="standaard"] { --werk-bg: #DBE7FF; --werk-tekst: #1D4ED8; --afd-
 .weer-kaart .weer { color: var(--tekst); margin-top: 8px; }
 .weer-kaart .weer svg { width: 16px; height: 16px; vertical-align: -3px; color: var(--primair); }
 @media (max-width: 420px) { .dienst .dienst-acties .knop-tekst { display: none; } .dienst-acties .mini-knop { padding: 6px 10px; } }
+
+/* ---------- logo van Paal 17 (20 dec) ---------- */
+.merk { flex-direction: row !important; align-items: center; gap: 10px; }
+.merk::before { display: none !important; }
+.merk-woord { display: none; }
+.merk-logo { display: block; height: 34px; width: auto; }
+.merk-sub { display: inline-block !important; margin: 0; align-self: flex-end; padding-bottom: 3px; font-size: 9px; letter-spacing: .28em; color: var(--zacht); }
+.zijbalk .merk-logo { height: 60px; filter: invert(1); opacity: .95; }
+.zijbalk .merk-sub { color: var(--zij-sub); }
+.push-icoon img { width: 30px; height: auto; filter: invert(1); }
+html[data-stijl="paal17"] .push-icoon img { filter: invert(.97) sepia(.15); }
