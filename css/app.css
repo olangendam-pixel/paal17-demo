@@ -626,3 +626,46 @@ button.afd-rij:hover { background: var(--bg); }
 .week-cel.gewijzigd { background: var(--bezig-bg); color: var(--bezig-tekst); font-weight: 700; }
 .week-tabel td { padding: 4px 2px; }
 .weg-knop { color: var(--rood); }
+
+/* ---------- telefoon eerst (20 dec): grotere tikvlakken, geen inzoomen, meldingen onderin ---------- */
+@media (max-width: 899px) {
+  /* iPhone zoomt in bij velden kleiner dan 16px */
+  .kijker select, input, select, textarea { font-size: 16px !important; }
+  .kijker select { max-width: 178px; padding-top: 6px; padding-bottom: 6px; }
+}
+@media (max-width: 420px) {
+  .merk-sub { display: none !important; }
+  .kijker select { max-width: 172px; }
+  /* meldingen onderin, boven de menubalk, zodat de kop zichtbaar blijft */
+  .melding { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .2s ease, opacity .2s ease, visibility 0s linear .2s; border-radius: 14px; width: max-content; max-width: calc(100% - 32px); }
+  .melding.zichtbaar { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .2s ease, opacity .2s ease; }
+  .tabel-wrap { padding-left: 0 !important; }
+  .week-tabel th:first-child, .week-tabel td:first-child { padding-left: 12px; }
+  /* tikvlakken van minstens 40 tot 44 pixels */
+  .vink { position: relative; }
+  .vink::after { content: ""; position: absolute; inset: -9px; }
+  .dienst-plus { width: 40px; height: 40px; border-radius: 10px; }
+  .taak-link { padding: 12px 2px 12px 12px; margin: -12px -2px -12px 0; }
+  .sectie-kop a { display: inline-block; padding: 10px 0; margin: -10px 0; border-bottom: 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--lijn); }
+  .welkom-tour { padding: 8px 14px; min-height: 38px; }
+  .mini-knop { min-height: 40px; }
+  .team-rij .mini-knop { width: 44px; height: 44px; justify-content: center; padding: 0; }
+  .rooster-keuze button, .keuze button { min-height: 42px; }
+  .chip { min-height: 40px; }
+  /* taaknamen niet afknippen: hooguit twee regels */
+  .taak-open .taak-titel { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  /* weektabel: namen blijven staan bij opzij schuiven */
+  .week-tabel th:first-child, .week-tabel td:first-child { position: sticky; left: 0; background: var(--wit); z-index: 1; padding-right: 8px; box-shadow: 1px 0 0 var(--lijn); }
+  .week-cel { min-width: 46px; min-height: 44px; }
+}
+.team-rij { padding: 8px 0; }
+.team-rol { font-weight: 400; }
+.team-tijd { color: var(--groen); font-weight: 600; }
+.avatar.op-dienst { position: relative; }
+.avatar.op-dienst::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--groen); border: 2px solid var(--wit); }
+@media (max-width: 899px) {
+  .knop.klein { min-height: 42px; }
+  .dienst-acties .mini-knop { min-width: 42px; justify-content: center; }
+  .vertaal-link { padding-top: 10px; padding-bottom: 10px; margin-top: -6px; margin-bottom: -6px; }
+}
+@media (max-width: 380px) { .kal-dag { width: 38px; height: 38px; } .kal-raster { gap: 1px; } }

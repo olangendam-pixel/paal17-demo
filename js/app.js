@@ -553,7 +553,7 @@ function paginaTeam() {
     const op = ids.filter((id) => roosterVan(id)[VANDAAG]);
     return `<div class="groep-kop">${a.naam} <span class="klein">${op.length} van ${ids.length} op dienst</span></div><div class="kaart">${ids.map((id) => {
       const d = roosterVan(id)[VANDAAG];
-      return `<div class="rij" style="padding:7px 0"><span class="avatar">${voorletter(id)}</span><div style="flex:1;min-width:0"><div class="vet" style="color:var(--donker)">${mens(id).naam}</div><div class="klein">${mens(id).rol}${S.extraMensen[id] ? ` · tot ${esc(S.extraMensen[id].einde)}` : d ? ` · ${d}` : " · vrij"}</div></div>${S.extraMensen[id] ? '<span class="label bezig">Uitgenodigd</span>' : d ? '<span class="label klaar">Op dienst</span>' : ""}${id !== S.kijker ? `<button class="mini-knop" data-actie="dm" data-id="${id}" aria-label="Bericht aan ${mens(id).naam}">${ic("kanalen")}</button>` : ""}</div>`;
+      return `<div class="rij team-rij"><span class="avatar${d ? " op-dienst" : ""}" ${d ? 'title="Op dienst"' : ""}>${voorletter(id)}</span><div style="flex:1;min-width:0"><div class="vet" style="color:var(--donker)">${mens(id).naam} <span class="klein team-rol">${mens(id).rol}</span></div><div class="klein">${S.extraMensen[id] ? `Toegang tot ${esc(S.extraMensen[id].einde)}` : d ? `<span class="team-tijd">Op dienst ${d}</span>` : "Vrij"}</div></div>${S.extraMensen[id] ? '<span class="label bezig">Uitgenodigd</span>' : ""}${id !== S.kijker ? `<button class="mini-knop" data-actie="dm" data-id="${id}" aria-label="Bericht aan ${mens(id).naam}">${ic("kanalen")}</button>` : ""}</div>`;
     }).join("")}</div>`;
   }).join("");
   const knop = isLeiding() ? `<button class="knop breed" data-actie="uitnodigen" style="margin-bottom:6px">${ic("uitnodigen")} Nieuwe collega toevoegen</button><p class="klein" style="margin:0 0 4px;text-align:center">Seizoenskrachten krijgen een link. Na hun laatste werkdag stopt de toegang vanzelf.</p>` : "";
@@ -607,7 +607,7 @@ function paginaMeer() {
   <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
-  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, rooster aanpassen</p>`;
+  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, telefoon</p>`;
 }
 
 /* ---------------- stijl van de app ---------------- */
