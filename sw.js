@@ -1,6 +1,6 @@
 // Service worker: altijd eerst de nieuwste versie van de server (zonder browsercache),
 // alleen zonder verbinding de laatst bewaarde versie.
-const CACHE = "paal17-team-v7";
+const CACHE = "paal17-team-v8";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

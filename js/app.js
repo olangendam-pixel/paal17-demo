@@ -204,7 +204,7 @@ function paginaVandaag() {
     <div class="grid-3 sectie">
       <a class="kaart cijfer" href="#/taken"><div class="getal">${openTaken(S.taken).length}</div><div class="uitleg">open taken</div></a>
       <a class="kaart cijfer" href="#/kanalen"><div class="getal">${ongelezenTotaal()}</div><div class="uitleg">ongelezen</div></a>
-      <a class="kaart cijfer" href="#/rooster"><div class="getal">${S.verzoeken.filter((v) => v.status === "open").length}</div><div class="uitleg">verzoeken</div></a>
+      <a class="kaart cijfer" href="#/rooster/verzoeken"><div class="getal">${S.verzoeken.filter((v) => v.status === "open").length}</div><div class="uitleg">verzoeken</div></a>
     </div>`;
     html += `<section class="sectie"><div class="sectie-kop"><h2>Per afdeling vandaag</h2><a href="#/week">Weekcijfers</a></div><ul class="rijen kaart">`;
     AFDELINGEN.filter((a) => a.id !== "management").forEach((a) => {
@@ -302,12 +302,13 @@ function berichtHtml(b, kanaal) {
   const taak = b.taak && S.taken.find((t) => t.id === b.taak);
   const klassen = ["bericht", eigen && !b.mededeling ? "eigen" : "", b.mededeling ? "mededeling-b" : "", b.urgent ? "urgent-b" : ""].join(" ");
   let voet = "";
+  let taakLink = "";
   if (b.mededeling) {
     voet = `<span class="klein">${ic("oog").replace("<svg", '<svg style="width:15px;height:15px;vertical-align:-3px"')} Gelezen door ${gelezenAantal(b)} van ${TOTAAL_TEAM}</span>${!isLeiding() && !heeftGelezen(b) ? `<button class="mini-knop" data-actie="gelezen" data-id="${b.id}">${ic("vink")} Gelezen</button>` : ""}`;
   } else if (taak) {
     voet = `<a class="mini-knop" href="#/taken" style="text-decoration:none">${ic("taken")} Taak · ${esc(mens(taak.wie).naam)} · ${statusNaam(taak.status)}</a>`;
   } else if (!(b.suggestie && !b.suggestieWeg) && collegaDenkt !== b.id) {
-    voet = `<button class="mini-knop" data-actie="maak-taak" data-kanaal="${kanaal}" data-id="${b.id}">${ic("plus")} Maak taak</button>`;
+    taakLink = `<button class="taak-link" data-actie="maak-taak" data-kanaal="${kanaal}" data-id="${b.id}">${ic("plus")} Taak</button>`;
   }
   let tip = "";
   if (collegaDenkt === b.id) {
@@ -319,7 +320,7 @@ function berichtHtml(b, kanaal) {
       <div class="bericht-voet"><button class="mini-knop primair" data-actie="maak-taak" data-kanaal="${kanaal}" data-id="${b.id}" data-afd="${afd}">Ja, maak taak</button><button class="mini-knop" data-actie="tip-weg" data-kanaal="${kanaal}" data-id="${b.id}">Nee, dank je</button></div></div></div>`;
   }
   return `<div class="${klassen}">
-    <div class="bericht-kop">${b.urgent ? '<span class="stip"></span>' : ""}<span class="naam">${esc(mens(b.van).naam)}</span><span class="klein">${b.tijd}</span>${b.urgent ? '<span class="label urgent">Urgent</span>' : ""}${b.mededeling ? '<span class="label">Mededeling</span>' : ""}</div>
+    <div class="bericht-kop">${b.urgent ? '<span class="stip"></span>' : ""}<span class="naam">${esc(mens(b.van).naam)}</span><span class="klein">${b.tijd}</span>${b.urgent ? '<span class="label urgent">Urgent</span>' : ""}${b.mededeling ? '<span class="label">Mededeling</span>' : ""}${taakLink}</div>
     ${tekstHtml(b)}
     ${voet ? `<div class="bericht-voet">${voet}</div>` : ""}${tip}
   </div>`;
@@ -345,8 +346,8 @@ function paginaKanaal(id) {
 function schrijfBalk(id, mag) {
   if (!mag) return `<div class="schrijf"><div class="schrijf-binnen alleen-lezen">Alleen de leiding plaatst berichten in Algemeen.</div></div>`;
   return `<form class="schrijf" data-form="bericht" data-kanaal="${id}"><div class="schrijf-binnen">
-    <div class="schrijf-rij"><label class="camera" title="Foto toevoegen">${ic("camera")}<span class="verborgen">Foto toevoegen</span><input type="file" accept="image/*" id="foto-invoer" data-kanaal="${id}"></label><input id="bericht-tekst" type="text" autocomplete="off" placeholder="Bericht in ${esc(afdNaam(id))}" aria-label="Bericht"><button class="verstuur" type="submit" aria-label="Versturen">${ic("verstuur")}</button></div>
-    <label class="schrijf-opties"><input type="checkbox" id="bericht-urgent"> Markeer als urgent (iedereen krijgt een melding)</label>
+    <div class="schrijf-rij"><label class="camera" title="Foto toevoegen">${ic("camera")}<span class="verborgen">Foto toevoegen</span><input type="file" accept="image/*" id="foto-invoer" data-kanaal="${id}"></label><input id="bericht-tekst" type="text" autocomplete="off" placeholder="Typ een bericht" aria-label="Bericht in ${esc(afdNaam(id))}"><label class="urgent-knop" title="Urgent versturen">${ic("meldingen")}<span class="verborgen">Urgent versturen</span><input type="checkbox" id="bericht-urgent"></label><button class="verstuur" type="submit" aria-label="Versturen">${ic("verstuur")}</button></div>
+    <div class="urgent-hint">Urgent: iedereen in dit kanaal krijgt een melding.</div>
   </div></form>`;
 }
 
@@ -418,7 +419,7 @@ const labelHtml = (id) => (LABELS[id] || []).map((l) => `<span class="label roos
 function verzoekenLeiding() {
   const open = S.verzoeken.filter((v) => v.status === "open");
   const klaar = S.verzoeken.filter((v) => v.status !== "open");
-  return `<section class="sectie"><div class="sectie-kop"><h2>Verzoeken${open.length ? ` (${open.length})` : ""}</h2></div>
+  return `<section>
     ${open.length ? `<ul class="lijst">${open.map((v) => `<li class="kaart"><div class="rij" style="justify-content:space-between;align-items:flex-start"><div><div class="vet" style="color:var(--donker)">${v.soort}: ${esc(mens(v.wie).naam)}</div><div class="klein">${esc(afdNaam(mens(v.wie).afd))} · ${DAGEN_LANG[v.dag]}</div></div><span class="label bezig">Wacht op jou</span></div><p style="margin:8px 0 12px">${esc(v.reden)}</p><div class="grid-2"><button class="knop" data-actie="verzoek" data-id="${v.id}" data-besluit="goedgekeurd">Goedkeuren</button><button class="knop licht" data-actie="verzoek" data-id="${v.id}" data-besluit="afgewezen">Afwijzen</button></div></li>`).join("")}</ul>` : `<div class="kaart leeg">Geen open verzoeken.</div>`}
     ${klaar.length ? `<div class="klein" style="margin-top:10px">${klaar.map((v) => `${esc(mens(v.wie).naam)}: ${v.soort.toLowerCase()} ${v.status}`).join(" · ")}</div>` : ""}
   </section>`;
@@ -507,13 +508,17 @@ function mijnRooster() {
 }
 
 let leidingBlik = "dag"; // "dag" | "week" | "mijn"
-function paginaRooster() {
+function paginaRooster(id) {
   if (isLeiding()) {
+    if (id === "verzoeken") {
+      return `<div class="chat-kop"><a class="terug" href="#/rooster" aria-label="Terug naar het rooster">${ic("terug")}</a><div><h1 style="font-size:24px">Verzoeken</h1><div class="klein">Ruilen en vrij vragen</div></div></div>${verzoekenLeiding()}`;
+    }
+    const open = S.verzoeken.filter((v) => v.status === "open").length;
     const inhoud = leidingBlik === "week" ? weekTabel() : leidingBlik === "mijn" ? mijnRooster() : dagRooster();
     return `<div class="pagina-kop"><h1>Rooster</h1><p>Week 28 · 12 tot en met 18 juli</p></div>
+      <a class="kaart verzoek-balk" href="#/rooster/verzoeken">${open ? `<span class="teller-vast">${open}</span><span class="vet" style="flex:1;color:var(--donker)">${open === 1 ? "verzoek wacht" : "verzoeken wachten"} op jou</span>` : `<span class="klein" style="flex:1">Geen open verzoeken</span>`}${ic("terug").replace("<svg", '<svg class="pijl"')}</a>
       ${keuzeKnoppen([["dag", "Per dag"], ["week", "Per week"], ["mijn", "Mijn rooster"]], leidingBlik, "leiding-blik", "Weergave rooster")}
-      ${leidingBlik !== "mijn" ? verzoekenLeiding() : ""}
-      <section class="sectie">${inhoud}</section>`;
+      ${inhoud}`;
   }
   return `<div class="pagina-kop"><h1>Mijn rooster</h1><p>${roosterBlik === "maand" ? `${MAAND.naam} ${MAAND.jaar}` : "Week 28 · 12 tot en met 18 juli"}</p></div>${mijnRooster()}`;
 }
@@ -581,7 +586,7 @@ function paginaMeer() {
   <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
-  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, compact</p>`;
+  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, rustig</p>`;
 }
 
 /* ---------------- stijl van de app ---------------- */
@@ -610,7 +615,8 @@ const TOUR = [
   ["lisa", "#/kanalen", "Alleen je eigen afdeling", "Lisa van de bediening ziet alleen Bediening en Algemeen. Geen ruis van andere afdelingen."],
   ["marta", "#/kanaal/bediening", "Iedereen leest in zijn eigen taal", "Marta spreekt geen Nederlands. De digitale collega vertaalt de berichten voor haar naar het Engels."],
   ["lisa", "#/rooster", "Het rooster op zak", "Lisa ziet haar diensten per week of per maand, met haar uren. Ruilen of vrij vragen gaat in de app."],
-  ["sanne", "#/rooster", "Goedkeuren met één tik", "De leiding keurt verzoeken direct goed of af. Daaronder het rooster per dag: per afdeling wie er werkt."],
+  ["sanne", "#/rooster", "Het rooster per dag", "Per afdeling wie er werkt en hoe laat. In één blik zie je of de bezetting klopt."],
+  ["sanne", "#/rooster/verzoeken", "Goedkeuren met één tik", "De leiding ziet alle verzoeken op één plek en keurt ze direct goed of af."],
   ["tom", "#/checklists", "Openen en sluiten", "Elke afdeling werkt een vaste checklist af. Bij elk vinkje staat wie en hoe laat."],
   ["sanne", "#/team", "Seizoenskrachten in een paar tellen", "Nieuwe collega's krijgen een link. Na hun laatste werkdag stopt de toegang vanzelf."],
   ["lisa", "#/meldingen", "Rustig voor iedereen", "Alleen urgente berichten en nieuwe taken geven een melding. Privénummers blijven privé."],
@@ -741,7 +747,7 @@ function teken() {
   const inhoud = document.getElementById("inhoud");
   const paginas = {
     vandaag: paginaVandaag, kanalen: paginaKanalen, kanaal: () => paginaKanaal(id), taken: paginaTaken,
-    rooster: paginaRooster, week: paginaWeek, team: paginaTeam, checklists: () => paginaChecklists(id), meldingen: paginaMeldingen, meer: paginaMeer,
+    rooster: () => paginaRooster(id), week: paginaWeek, team: paginaTeam, checklists: () => paginaChecklists(id), meldingen: paginaMeldingen, meer: paginaMeer,
   };
   inhoud.innerHTML = tourBalk() + (paginas[pagina] || paginaVandaag)();
   tekenNav(pagina);
