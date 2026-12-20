@@ -494,3 +494,61 @@ html[data-stijl="standaard"] .merk-klein .merk-woord { letter-spacing: .02em; fo
 html[data-stijl="standaard"] .status-knoppen button[aria-pressed="true"] { background: #EFF4FF; color: #1D4ED8; border-color: #B2CCFF; }
 html[data-stijl="standaard"] .chip[aria-pressed="true"] { background: #EFF4FF; color: #1D4ED8; border-color: #B2CCFF; }
 html[data-stijl="standaard"] .nav-zij .teller.rood { background: var(--rood); }
+
+/* ---------- ronde 3, 20 dec: rustiger Vandaag en rooster zoals Arjen voorstelde ---------- */
+:root { --werk-bg: var(--zand); --werk-tekst: var(--donker); --afd-kop-bg: var(--zand); }
+html[data-stijl="standaard"] { --werk-bg: #DBE7FF; --werk-tekst: #1D4ED8; --afd-kop-bg: #F2F5FA; }
+
+.welkom-tour { position: absolute; top: 14px; right: 14px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
+.welkom-tour svg { width: 15px; height: 15px; }
+.welkom h1 { padding-right: 120px; }
+@media (max-width: 420px) { .welkom h1 { padding-right: 0; margin-top: 30px; } }
+
+.komend { padding: 6px 16px 16px; }
+.komend-rij { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--lijn); }
+.komend-rij .dienst-dag { width: 44px; }
+
+.rooster-keuze { margin-bottom: 14px; }
+.uren-kaart { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.uren-kaart .getal { font-family: var(--kop-font); font-size: 26px; font-weight: 600; color: var(--donker); line-height: 1.1; }
+.uren-kaart .uitleg { font-size: 13px; color: var(--zacht); }
+.uren-kaart > div + div { border-left: 1px solid var(--lijn); padding-left: 14px; }
+
+/* dagrooster per afdeling */
+.dag-chips .chip { min-width: 62px; }
+.afd-blok { padding: 0; overflow: hidden; }
+.afd-kop { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--afd-kop-bg); border-bottom: 1px solid var(--lijn); color: var(--donker); }
+.afd-icoon { display: grid; place-items: center; width: 26px; height: 26px; color: var(--primair); }
+.afd-icoon svg { width: 18px; height: 18px; }
+.afd-rij { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.afd-rij + .afd-rij { border-top: 1px solid var(--lijn); }
+.afd-tijd { flex: none; width: 118px; font-weight: 700; color: var(--donker); font-variant-numeric: tabular-nums; font-size: 14px; }
+.afd-naam { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.afd-labels { display: flex; gap: 4px; flex: none; }
+.rooster-label { font-size: 11px; padding: 2px 7px; }
+@media (max-width: 420px) { .afd-tijd { width: 100px; font-size: 13px; } .afd-naam .klein { display: none; } }
+
+/* maandkalender */
+.kalender { padding: 14px 12px; }
+.kal-titel { font-family: var(--kop-font); font-weight: 600; color: var(--donker); text-align: center; margin-bottom: 10px; text-transform: capitalize; }
+.kal-raster { display: grid; grid-template-columns: 28px repeat(7, 1fr); gap: 4px; align-items: center; justify-items: center; }
+.kal-kop { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--zacht); font-weight: 700; }
+.kal-week { font-size: 11px; color: var(--zacht); }
+.kal-week-kop { text-transform: uppercase; font-weight: 700; }
+.kal-dag { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; border: 0; background: none; color: var(--tekst); padding: 0; font-variant-numeric: tabular-nums; }
+.kal-dag.buiten { color: var(--lijn); }
+.kal-dag.werk { background: var(--werk-bg); color: var(--werk-tekst); font-weight: 700; }
+.kal-dag.vandaag { box-shadow: 0 0 0 2px var(--primair); }
+.kal-dag[aria-pressed="true"] { background: var(--primair); color: var(--op-primair); font-weight: 700; }
+.kal-uitleg { display: flex; align-items: center; gap: 6px; justify-content: center; margin-top: 12px; font-size: 12px; color: var(--zacht); }
+.kal-stip { width: 12px; height: 12px; border-radius: 50%; background: var(--werk-bg); }
+.kal-ring { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--primair); margin-left: 10px; }
+.dag-detail { margin-top: 10px; }
+.dag-detail .dienst-acties { margin-left: 0; }
+@media (max-width: 380px) { .kal-dag { width: 34px; height: 34px; font-size: 13px; } .kal-raster { grid-template-columns: 22px repeat(7, 1fr); gap: 2px; } }
+
+/* weer op de Team-pagina */
+.weer-kaart { margin-bottom: 14px; }
+.weer-kaart .weer { color: var(--tekst); margin-top: 8px; }
+.weer-kaart .weer svg { width: 16px; height: 16px; vertical-align: -3px; color: var(--primair); }
+@media (max-width: 420px) { .dienst .dienst-acties .knop-tekst { display: none; } .dienst-acties .mini-knop { padding: 6px 10px; } }

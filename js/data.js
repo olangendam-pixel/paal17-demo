@@ -40,6 +40,20 @@ export const KIJKERS = ["sanne", "lisa", "marta", "tom", "ahmed"];
 export const DAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 export const DAGEN_LANG = ["Maandag 12 juli", "Dinsdag 13 juli", "Woensdag 14 juli", "Donderdag 15 juli", "Vrijdag 16 juli", "Zaterdag 17 juli", "Zondag 18 juli"];
 export const VANDAAG = 2; // woensdag
+// De demo speelt in juli 2027: maandag 12 juli is de eerste dag van week 28
+export const WEEKDAGEN = ["Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"];
+export const MAAND = { naam: "juli", jaar: 2027, dagen: 31, eersteWeekdag: 3, eersteWeek: 26, weekBegin: 12 };
+
+// Kleine labels in het dagrooster
+export const LABELS = {
+  sanne: ["BHV", "Sleutel"],
+  yara: ["Sleutel"],
+  fleur: ["Kassa"],
+  sofie: ["BHV"],
+  koen: ["Sleutel"],
+  ahmed: ["BHV"],
+  emre: ["Sleutel"],
+};
 
 export const ROOSTER = {
   sanne: ["09:00 tot 17:00", "09:00 tot 17:00", "09:00 tot 17:00", null, "12:00 tot 22:00", "12:00 tot 22:00", null],
@@ -126,7 +140,7 @@ export const TAKEN = [
 export const VERZOEKEN = [
   { id: "v1", soort: "Dienst ruilen", wie: "fleur", dag: 5, reden: "Wil de late dienst ruilen met Daan.", status: "open" },
   { id: "v2", soort: "Vrij vragen", wie: "tom", dag: 6, reden: "Verjaardag van mijn moeder.", status: "open" },
-  { id: "v3", soort: "Vrij vragen", wie: "lisa", dag: 4, reden: "Afspraak bij de tandarts.", status: "open" },
+  { id: "v3", soort: "Vrij vragen", wie: "lisa", dag: 3, reden: "Afspraak bij de tandarts.", status: "open" },
 ];
 
 export const CHECKLISTS = {

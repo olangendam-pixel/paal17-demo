@@ -1,8 +1,8 @@
 import {
   AFDELINGEN, ALGEMEEN, MENSEN, KIJKERS, DAGEN, DAGEN_LANG, VANDAAG, ROOSTER,
   BERICHTEN, TAKEN, VERZOEKEN, CHECKLISTS, STANDAARD_AF, MELDINGEN, HERKENNING,
-  VERTALINGEN, WEEK, TALEN,
-} from "./data.js?v=20261219b";
+  VERTALINGEN, WEEK, TALEN, WEEKDAGEN, MAAND, LABELS,
+} from "./data.js?v=20261220a";
 
 /* ---------------- iconen ---------------- */
 const P = {
@@ -45,7 +45,7 @@ const P = {
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || P.kanalen}"/></svg>`;
 
 /* ---------------- toestand ---------------- */
-const SLEUTEL = "paal17-team-demo-v1";
+const SLEUTEL = "paal17-team-demo-v2";
 const kopie = (x) => JSON.parse(JSON.stringify(x));
 const STANDAARD_ONGELEZEN = { algemeen: 1, management: 2, bediening: 2, keuken: 1, "bev-keuken": 1, "bev-algemeen": 1, facilitair: 2, woningen: 1, strandhuisjes: 1 };
 
@@ -111,6 +111,30 @@ function herken(tekst, kanaal = "") {
   }
   return null;
 }
+/* diensten over de hele maand: week 28 is het echte rooster, de andere weken volgen hetzelfde patroon een paar dagen verschoven */
+const DAG_VANDAAG = MAAND.weekBegin + VANDAAG; // 14 juli
+const weekdagVan = (d) => (d - 1 + MAAND.eersteWeekdag) % 7;
+function dienstOp(id, d) {
+  const w = weekdagVan(d);
+  const k = Math.floor((d - MAAND.weekBegin) / 7);
+  const patroon = roosterVan(id);
+  return k === 0 ? patroon[w] : patroon[(((w + 2 * k) % 7) + 7) % 7];
+}
+function urenVan(dienst) {
+  if (!dienst) return 0;
+  const [van, tot] = dienst.split(" tot ").map((t) => { const [u, m] = t.split(":").map(Number); return u + m / 60; });
+  return (tot <= van ? tot + 24 : tot) - van;
+}
+const urenTekst = (u) => `${Math.round(u * 10) / 10}`.replace(".", ",");
+const dagTekst = (d) => `${WEEKDAGEN[weekdagVan(d)]} ${d} ${MAAND.naam}`;
+const kortDag = (d) => DAGEN[weekdagVan(d)];
+function komendeDiensten(id, aantal) {
+  const lijst = [];
+  for (let d = DAG_VANDAAG + 1; d <= MAAND.dagen && lijst.length < aantal; d++) { const x = dienstOp(id, d); if (x) lijst.push([d, x]); }
+  return lijst;
+}
+const begintOm = (dienst) => dienst.split(" tot ")[0];
+
 function instelling(kanaal) { return (S.instellingen[S.kijker] || {})[kanaal] || "urgent"; }
 
 /* ---------------- melding (toast) ---------------- */
@@ -137,7 +161,7 @@ function tellers() {
 }
 function tekenNav(pagina) {
   const t = tellers();
-  const actief = (id) => id === pagina || (id === "meer" && ["team", "checklists", "meldingen", "meer"].includes(pagina)) || (id === "kanalen" && pagina === "kanaal");
+  const actief = (id) => id === pagina || (id === "meer" && ["team", "checklists", "meldingen", "meer", "week"].includes(pagina)) || (id === "kanalen" && pagina === "kanaal");
   const knop = (id, naam) => `<a class="nav-knop" href="#/${id}" ${actief(id) ? 'aria-current="page"' : ""}>${ic(id)}<span>${naam}</span>${t[id] ? `<span class="teller${t[id][1] ? " rood" : ""}">${t[id][0]}</span>` : ""}</a>`;
   document.getElementById("nav-onder").innerHTML = NAV_ONDER.map(([i, n]) => knop(i, n)).join("");
   document.getElementById("nav-zij").innerHTML = NAV_ZIJ.map(([i, n]) => knop(i, n)).join("");
@@ -152,19 +176,12 @@ function paginaVandaag() {
   const dienst = roosterVan(S.kijker)[VANDAAG];
   const urgent = S.berichten.algemeen.filter((b) => b.mededeling && b.urgent);
   const mijn = openTaken(mijnTaken());
-  const stand = checklistStand(m.afd);
-  const collegasVandaag = Object.keys(alleMensen()).filter((id) => alleMensen()[id].afd === m.afd && id !== S.kijker && roosterVan(id)[VANDAAG]);
 
-  let html = tour === null ? `<button class="kaart rondleiding-start" data-actie="tour-start"><span class="kanaal-icoon">${ic("rondleiding")}</span><span style="flex:1;text-align:left"><span class="vet" style="color:var(--donker)">Rondleiding</span><br><span class="klein">Zo werkt het, in tien korte stappen</span></span>${ic("terug").replace("<svg", '<svg style="width:18px;height:18px;transform:rotate(180deg)"')}</button>` : "";
-  html += `
+  let html = `
   <section class="welkom">
+    ${tour === null ? `<button class="welkom-tour" data-actie="tour-start">${ic("rondleiding")} Rondleiding</button>` : ""}
     <h1>${groet()}, ${esc(m.naam)}</h1>
     <p>${DAGEN_LANG[VANDAAG]} · ${dienst ? `Jouw dienst: <strong>${dienst}</strong>` : "Je bent vandaag vrij"}</p>
-    <div class="weer" aria-label="Weer op het strand (voorbeeld)">
-      <span>${ic("zon")} 21 graden, zon en wolken</span>
-      <span>${ic("wind")} Wind ZW 4</span>
-      <span>${ic("golf")} Zee 18 graden</span>
-    </div>
   </section>`;
 
   urgent.forEach((b) => {
@@ -182,30 +199,14 @@ function paginaVandaag() {
     </div>`;
   });
 
-  html += `
-  <div class="grid-3 sectie">
-    <a class="kaart cijfer" href="#/taken"><div class="getal">${isLeiding() ? openTaken(S.taken).length : mijn.length}</div><div class="uitleg">${isLeiding() ? "open taken" : "taken voor jou"}</div></a>
-    <a class="kaart cijfer" href="#/kanalen"><div class="getal">${ongelezenTotaal()}</div><div class="uitleg">ongelezen</div></a>
-    ${isLeiding()
-      ? `<a class="kaart cijfer" href="#/rooster"><div class="getal">${S.verzoeken.filter((v) => v.status === "open").length}</div><div class="uitleg">verzoeken</div></a>`
-      : `<a class="kaart cijfer" href="#/checklists"><div class="getal">${stand ? stand.pct + "%" : "0"}</div><div class="uitleg">checklist af</div></a>`}
-  </div>`;
-
   if (isLeiding()) {
-    const max = Math.max(...WEEK.perDag);
-    const maxS = WEEK.storingen[0][1];
-    html += `<section class="sectie"><div class="sectie-kop"><h2>Deze week</h2><span class="klein">voorbeeldcijfers</span></div>
-      <div class="kaart">
-        <div class="grid-3 week-cijfers">
-          <div><div class="getal">${WEEK.takenAf}</div><div class="uitleg">taken afgerond</div><div class="trend">+${WEEK.takenAf - WEEK.takenAfVorige} op vorige week</div></div>
-          <div><div class="getal">${WEEK.opgepaktMinuten}<small> min</small></div><div class="uitleg">tot een taak is opgepakt</div><div class="trend">was ${WEEK.opgepaktVorige} min</div></div>
-          <div><div class="getal">${WEEK.mededelingGelezen}<small>%</small></div><div class="uitleg">leest mededelingen</div><div class="trend">binnen een uur</div></div>
-        </div>
-        <div class="staafjes" aria-label="Afgeronde taken per dag">${WEEK.perDag.map((n, i) => `<div class="staaf${i === VANDAAG ? " nu" : ""}"><span class="staaf-getal">${n}</span><span class="staaf-blok" style="height:${Math.round((n / max) * 56)}px"></span><span class="staaf-dag">${DAGEN[i]}</span></div>`).join("")}</div>
-        <div class="vet" style="margin:16px 0 6px;color:var(--donker)">Meest gemeld</div>
-        ${WEEK.storingen.map(([naam, n]) => `<div class="meest"><span>${naam}</span><span class="meest-balk"><span style="width:${Math.round((n / maxS) * 100)}%"></span></span><span class="klein">${n}x</span></div>`).join("")}
-      </div></section>`;
-    html += `<section class="sectie"><div class="sectie-kop"><h2>Per afdeling vandaag</h2><a href="#/taken">Alle taken</a></div><ul class="lijst">`;
+    html += `
+    <div class="grid-3 sectie">
+      <a class="kaart cijfer" href="#/taken"><div class="getal">${openTaken(S.taken).length}</div><div class="uitleg">open taken</div></a>
+      <a class="kaart cijfer" href="#/kanalen"><div class="getal">${ongelezenTotaal()}</div><div class="uitleg">ongelezen</div></a>
+      <a class="kaart cijfer" href="#/rooster"><div class="getal">${S.verzoeken.filter((v) => v.status === "open").length}</div><div class="uitleg">verzoeken</div></a>
+    </div>`;
+    html += `<section class="sectie"><div class="sectie-kop"><h2>Per afdeling vandaag</h2><a href="#/week">Weekcijfers</a></div><ul class="lijst">`;
     AFDELINGEN.filter((a) => a.id !== "management").forEach((a) => {
       const open = openTaken(S.taken.filter((t) => t.afd === a.id));
       const urg = open.filter((t) => t.urgent).length;
@@ -218,18 +219,41 @@ function paginaVandaag() {
     });
     html += `</ul></section>`;
   } else {
+    html += komendeKaart();
     html += `<section class="sectie"><div class="sectie-kop"><h2>Jouw taken</h2><a href="#/taken">Alles bekijken</a></div>`;
     html += mijn.length ? `<ul class="lijst">${mijn.slice(0, 3).map(taakKaart).join("")}</ul>` : `<div class="kaart leeg">Geen open taken. Lekker bezig.</div>`;
     html += `</section>`;
-    if (stand) {
-      html += `<section class="sectie"><div class="sectie-kop"><h2>Checklist ${esc(afdNaam(m.afd).toLowerCase())}</h2><a href="#/checklists">Openen</a></div>
-        <a class="kaart" href="#/checklists" style="text-decoration:none"><div class="rij" style="justify-content:space-between"><span class="vet">${stand.af} van ${stand.tot} gedaan</span><span class="klein">${stand.pct}%</span></div><div class="voortgang"><span style="width:${stand.pct}%"></span></div></a></section>`;
-    }
   }
-
-  html += `<section class="sectie"><div class="sectie-kop"><h2>${isLeiding() ? "Leiding vandaag" : "Collega's vandaag"}</h2><a href="#/team">Team</a></div>
-    <div class="kaart">${collegasVandaag.length ? collegasVandaag.map((id) => `<div class="rij" style="padding:6px 0"><span class="avatar klein">${voorletter(id)}</span><span style="flex:1"><span class="vet">${mens(id).naam}</span> <span class="klein">${mens(id).rol}</span></span><span class="klein">${roosterVan(id)[VANDAAG]}</span></div>`).join("") : `<span class="klein">Niemand anders van je afdeling werkt vandaag.</span>`}</div></section>`;
   return html;
+}
+
+function komendeKaart() {
+  const lijst = komendeDiensten(S.kijker, 3);
+  return `<section class="sectie"><div class="sectie-kop"><h2>Je komende diensten</h2></div>
+    <div class="kaart komend">
+      ${lijst.length ? lijst.map(([d, x]) => `<div class="komend-rij">
+        <div class="dienst-dag"><div class="d">${kortDag(d)}</div><div class="n">${d}</div></div>
+        <div style="flex:1;min-width:0"><div class="dienst-tijd">${x}</div><div class="klein">${esc(afdNaam(ik().afd))} · ${urenTekst(urenVan(x))} uur</div></div>
+      </div>`).join("") : `<p class="klein" style="margin:4px 0 8px">Je bent nog niet ingeroosterd.</p>`}
+      <a class="knop licht breed" href="#/rooster" style="margin-top:6px">${ic("rooster")} Bekijk je rooster</a>
+    </div></section>`;
+}
+
+/* weekcijfers voor de leiding, op een eigen pagina zodat Vandaag rustig blijft */
+function paginaWeek() {
+  const max = Math.max(...WEEK.perDag);
+  const maxS = WEEK.storingen[0][1];
+  return `<div class="pagina-kop"><h1>Deze week</h1><p>Week 28 · voorbeeldcijfers</p></div>
+    <div class="kaart">
+      <div class="grid-3 week-cijfers">
+        <div><div class="getal">${WEEK.takenAf}</div><div class="uitleg">taken afgerond</div><div class="trend">+${WEEK.takenAf - WEEK.takenAfVorige} op vorige week</div></div>
+        <div><div class="getal">${WEEK.opgepaktMinuten}<small> min</small></div><div class="uitleg">tot een taak is opgepakt</div><div class="trend">was ${WEEK.opgepaktVorige} min</div></div>
+        <div><div class="getal">${WEEK.mededelingGelezen}<small>%</small></div><div class="uitleg">leest mededelingen</div><div class="trend">binnen een uur</div></div>
+      </div>
+      <div class="staafjes" aria-label="Afgeronde taken per dag">${WEEK.perDag.map((n, i) => `<div class="staaf${i === VANDAAG ? " nu" : ""}"><span class="staaf-getal">${n}</span><span class="staaf-blok" style="height:${Math.round((n / max) * 56)}px"></span><span class="staaf-dag">${DAGEN[i]}</span></div>`).join("")}</div>
+      <div class="vet" style="margin:16px 0 6px;color:var(--donker)">Meest gemeld</div>
+      ${WEEK.storingen.map(([naam, n]) => `<div class="meest"><span>${naam}</span><span class="meest-balk"><span style="width:${Math.round((n / maxS) * 100)}%"></span></span><span class="klein">${n}x</span></div>`).join("")}
+    </div>`;
 }
 
 function paginaKanalen() {
@@ -371,33 +395,114 @@ function paginaTaken() {
 
 /* rooster */
 let roosterAfd = "bediening";
+let roosterBlik = "week"; // eigen rooster: "week" | "maand"
+let roosterDag = VANDAAG; // gekozen dag in het dagrooster van de leiding (0 tot 6)
+let maandDag = DAG_VANDAAG; // gekozen dag in de maandkalender
+
+const keuzeKnoppen = (opties, huidig, actie, label) => `<div class="keuze rooster-keuze" role="group" aria-label="${label}" style="grid-template-columns:repeat(${opties.length},1fr)">${opties.map(([w, n]) => `<button data-actie="${actie}" data-waarde="${w}" aria-pressed="${huidig === w}">${n}</button>`).join("")}</div>`;
+const labelHtml = (id) => (LABELS[id] || []).map((l) => `<span class="label rooster-label">${l}</span>`).join("");
+
+function verzoekenLeiding() {
+  const open = S.verzoeken.filter((v) => v.status === "open");
+  const klaar = S.verzoeken.filter((v) => v.status !== "open");
+  return `<section class="sectie"><div class="sectie-kop"><h2>Verzoeken${open.length ? ` (${open.length})` : ""}</h2></div>
+    ${open.length ? `<ul class="lijst">${open.map((v) => `<li class="kaart"><div class="rij" style="justify-content:space-between;align-items:flex-start"><div><div class="vet" style="color:var(--donker)">${v.soort}: ${esc(mens(v.wie).naam)}</div><div class="klein">${esc(afdNaam(mens(v.wie).afd))} · ${DAGEN_LANG[v.dag]}</div></div><span class="label bezig">Wacht op jou</span></div><p style="margin:8px 0 12px">${esc(v.reden)}</p><div class="grid-2"><button class="knop" data-actie="verzoek" data-id="${v.id}" data-besluit="goedgekeurd">Goedkeuren</button><button class="knop licht" data-actie="verzoek" data-id="${v.id}" data-besluit="afgewezen">Afwijzen</button></div></li>`).join("")}</ul>` : `<div class="kaart leeg">Geen open verzoeken.</div>`}
+    ${klaar.length ? `<div class="klein" style="margin-top:10px">${klaar.map((v) => `${esc(mens(v.wie).naam)}: ${v.soort.toLowerCase()} ${v.status}`).join(" · ")}</div>` : ""}
+  </section>`;
+}
+
+/* dagrooster: per afdeling wie er werkt, op volgorde van begintijd */
+function dagRooster() {
+  const leeg = [];
+  const blokken = AFDELINGEN.map((a) => {
+    const op = Object.keys(alleMensen()).filter((id) => alleMensen()[id].afd === a.id && roosterVan(id)[roosterDag])
+      .sort((x, y) => begintOm(roosterVan(x)[roosterDag]).localeCompare(begintOm(roosterVan(y)[roosterDag])));
+    if (!op.length) { leeg.push(a.naam); return ""; }
+    return `<div class="kaart afd-blok">
+      <div class="afd-kop"><span class="afd-icoon">${ic(a.id)}</span><span class="vet">${a.naam}</span><span class="klein" style="margin-left:auto">${op.length} op dienst</span></div>
+      ${op.map((id) => { const x = roosterVan(id)[roosterDag]; return `<div class="afd-rij"><span class="afd-tijd">${x}</span><span class="afd-naam"><span class="vet">${esc(mens(id).naam)}</span> <span class="klein">${esc(mens(id).rol)}</span></span><span class="afd-labels">${labelHtml(id)}</span></div>`; }).join("")}
+    </div>`;
+  }).join("");
+  return `<div class="chips dag-chips" role="group" aria-label="Kies dag">${DAGEN.map((d, i) => `<button class="chip" data-actie="rooster-dag" data-dag="${i}" aria-pressed="${roosterDag === i}">${d} ${MAAND.weekBegin + i}</button>`).join("")}</div>
+    <div class="sectie-kop" style="margin-top:14px"><h2>${DAGEN_LANG[roosterDag]}</h2><span class="klein">${roosterDag === VANDAAG ? "Vandaag" : ""}</span></div>
+    <p class="klein" style="margin:-4px 0 10px">BHV: bedrijfshulpverlener · Sleutel: opent of sluit af</p>
+    ${blokken}
+    ${leeg.length ? `<p class="klein" style="margin:10px 2px 0">Niemand ingeroosterd: ${leeg.join(", ")}</p>` : ""}`;
+}
+
+function weekTabel() {
+  const mensen = Object.keys(alleMensen()).filter((id) => alleMensen()[id].afd === roosterAfd);
+  return `<div class="chips" role="group" aria-label="Kies afdeling">${AFDELINGEN.map((a) => `<button class="chip" data-actie="rooster-afd" data-afd="${a.id}" aria-pressed="${roosterAfd === a.id}">${a.naam}</button>`).join("")}</div>
+    <div class="kaart tabel-wrap" style="margin-top:10px;padding:6px 12px"><table class="week-tabel"><thead><tr><th>Naam</th>${DAGEN.map((d, i) => `<th class="${i === VANDAAG ? "vandaag-kol" : ""}">${d}</th>`).join("")}</tr></thead><tbody>
+    ${mensen.map((id) => `<tr><td>${mens(id).naam}</td>${roosterVan(id).map((d, i) => `<td class="${i === VANDAAG ? "vandaag-kol" : ""}">${d ? d.replace(" tot ", "<br>") : '<span class="klein">vrij</span>'}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+/* eigen rooster: uren, week of maand */
+function urenKaart() {
+  let week = 0, maand = 0;
+  for (let d = 1; d <= MAAND.dagen; d++) { const u = urenVan(dienstOp(S.kijker, d)); maand += u; if (d >= MAAND.weekBegin && d < MAAND.weekBegin + 7) week += u; }
+  return `<div class="kaart uren-kaart"><div><div class="getal">${urenTekst(week)}</div><div class="uitleg">uur deze week</div></div><div><div class="getal">${urenTekst(maand)}</div><div class="uitleg">uur in ${MAAND.naam}</div></div></div>`;
+}
+function ruilKnoppen(dagIndex, mijn) {
+  const d = roosterVan(S.kijker)[dagIndex];
+  const al = mijn.some((v) => v.dag === dagIndex && v.status === "open");
+  if (al) return '<span class="label bezig">Verzoek loopt</span>';
+  return d ? `<button class="mini-knop" data-actie="verzoek-maken" data-soort="Dienst ruilen" data-dag="${dagIndex}" aria-label="Dienst ruilen">${ic("ruilen")}<span class="knop-tekst">Ruilen</span></button><button class="mini-knop" data-actie="verzoek-maken" data-soort="Vrij vragen" data-dag="${dagIndex}">Vrij</button>` : "";
+}
+function mijnWeek(mijn) {
+  return `<ul class="lijst">${roosterVan(S.kijker).map((d, i) => `<li class="kaart dienst ${i === VANDAAG ? "vandaag" : ""} ${d ? "" : "vrij"}">
+      <div class="dienst-dag"><div class="d">${DAGEN[i]}</div><div class="n">${MAAND.weekBegin + i}</div></div>
+      <div><div class="dienst-tijd">${d || "Vrij"}</div><div class="klein">${i === VANDAAG ? "Vandaag" : d ? esc(afdNaam(ik().afd)) : ""}</div></div>
+      <div class="dienst-acties">${ruilKnoppen(i, mijn)}</div>
+    </li>`).join("")}</ul>`;
+}
+function mijnMaand(mijn) {
+  const cellen = [];
+  const voor = MAAND.eersteWeekdag; // dagen van juni in de eerste rij
+  for (let i = 0; i < voor; i++) cellen.push(`<span class="kal-dag buiten">${30 - voor + 1 + i}</span>`);
+  for (let d = 1; d <= MAAND.dagen; d++) {
+    const x = dienstOp(S.kijker, d);
+    const cls = ["kal-dag", x ? "werk" : "", d === DAG_VANDAAG ? "vandaag" : ""].join(" ");
+    cellen.push(`<button class="${cls}" data-actie="maand-dag" data-dag="${d}" aria-pressed="${maandDag === d}" aria-label="${dagTekst(d)}${x ? `, dienst ${x}` : ", vrij"}">${d}</button>`);
+  }
+  let na = 1; while (cellen.length % 7) cellen.push(`<span class="kal-dag buiten">${na++}</span>`);
+  const rijen = [];
+  for (let r = 0; r < cellen.length / 7; r++) rijen.push(`<span class="kal-week">${MAAND.eersteWeek + r}</span>${cellen.slice(r * 7, r * 7 + 7).join("")}`);
+
+  const x = dienstOp(S.kijker, maandDag);
+  const inWeek = maandDag >= MAAND.weekBegin && maandDag < MAAND.weekBegin + 7;
+  const mee = x ? Object.keys(alleMensen()).filter((id) => id !== S.kijker && alleMensen()[id].afd === ik().afd && dienstOp(id, maandDag) === x).map((id) => mens(id).naam) : [];
+  return `<div class="kaart kalender">
+      <div class="kal-titel">${MAAND.naam} ${MAAND.jaar}</div>
+      <div class="kal-raster"><span class="kal-week kal-week-kop">wk</span>${DAGEN.map((d) => `<span class="kal-kop">${d}</span>`).join("")}${rijen.join("")}</div>
+      <div class="kal-uitleg"><span class="kal-stip"></span> Je werkt <span class="kal-ring"></span> Vandaag</div>
+    </div>
+    <div class="kaart dag-detail">
+      <div class="klein">${maandDag === DAG_VANDAAG ? "Vandaag · " : ""}${dagTekst(maandDag)}</div>
+      ${x ? `<div class="dienst-tijd" style="font-size:18px;margin-top:4px">${x}</div><div class="klein">${esc(afdNaam(ik().afd))} · ${urenTekst(urenVan(x))} uur${mee.length ? ` · met ${mee.map(esc).join(", ")}` : ""}</div>` : `<div class="dienst-tijd" style="margin-top:4px;color:var(--zacht);font-weight:400">Vrij</div>`}
+      ${inWeek && x ? `<div class="dienst-acties" style="margin:12px 0 0">${ruilKnoppen(maandDag - MAAND.weekBegin, mijn)}</div>` : ""}
+    </div>`;
+}
+function mijnRooster() {
+  const mijn = S.verzoeken.filter((v) => v.wie === S.kijker);
+  const blik = roosterBlik === "maand" ? "maand" : "week";
+  return `${keuzeKnoppen([["week", "Week"], ["maand", "Maand"]], blik, "rooster-blik", "Week of maand")}
+    ${urenKaart()}
+    ${mijn.length ? `<div class="kaart" style="margin-bottom:14px"><div class="vet" style="margin-bottom:6px">Mijn verzoeken</div>${mijn.map((v) => `<div class="rij" style="justify-content:space-between;padding:4px 0"><span>${v.soort} · ${DAGEN_LANG[v.dag]}</span><span class="label ${v.status === "goedgekeurd" ? "klaar" : v.status === "afgewezen" ? "urgent" : "bezig"}">${v.status === "open" ? "Wacht op leiding" : v.status === "goedgekeurd" ? "Goedgekeurd" : "Afgewezen"}</span></div>`).join("")}</div>` : ""}
+    ${blik === "maand" ? mijnMaand(mijn) : mijnWeek(mijn)}`;
+}
+
+let leidingBlik = "dag"; // "dag" | "week" | "mijn"
 function paginaRooster() {
   if (isLeiding()) {
-    const open = S.verzoeken.filter((v) => v.status === "open");
-    const klaar = S.verzoeken.filter((v) => v.status !== "open");
-    const mensen = Object.keys(alleMensen()).filter((id) => alleMensen()[id].afd === roosterAfd);
+    const inhoud = leidingBlik === "week" ? weekTabel() : leidingBlik === "mijn" ? mijnRooster() : dagRooster();
     return `<div class="pagina-kop"><h1>Rooster</h1><p>Week 28 · 12 tot en met 18 juli</p></div>
-      <section><div class="sectie-kop"><h2>Verzoeken${open.length ? ` (${open.length})` : ""}</h2></div>
-      ${open.length ? `<ul class="lijst">${open.map((v) => `<li class="kaart"><div class="rij" style="justify-content:space-between;align-items:flex-start"><div><div class="vet" style="color:var(--donker)">${v.soort}: ${esc(mens(v.wie).naam)}</div><div class="klein">${esc(afdNaam(mens(v.wie).afd))} · ${DAGEN_LANG[v.dag]}</div></div><span class="label bezig">Wacht op jou</span></div><p style="margin:8px 0 12px">${esc(v.reden)}</p><div class="grid-2"><button class="knop" data-actie="verzoek" data-id="${v.id}" data-besluit="goedgekeurd">Goedkeuren</button><button class="knop licht" data-actie="verzoek" data-id="${v.id}" data-besluit="afgewezen">Afwijzen</button></div></li>`).join("")}</ul>` : `<div class="kaart leeg">Geen open verzoeken.</div>`}
-      ${klaar.length ? `<div class="klein" style="margin-top:10px">${klaar.map((v) => `${esc(mens(v.wie).naam)}: ${v.soort.toLowerCase()} ${v.status}`).join(" · ")}</div>` : ""}
-      </section>
-      <section class="sectie"><div class="sectie-kop"><h2>Week per afdeling</h2></div>
-      <div class="chips" role="group" aria-label="Kies afdeling">${AFDELINGEN.map((a) => `<button class="chip" data-actie="rooster-afd" data-afd="${a.id}" aria-pressed="${roosterAfd === a.id}">${a.naam}</button>`).join("")}</div>
-      <div class="kaart tabel-wrap" style="margin-top:10px;padding:6px 12px"><table class="week-tabel"><thead><tr><th>Naam</th>${DAGEN.map((d, i) => `<th class="${i === VANDAAG ? "vandaag-kol" : ""}">${d}</th>`).join("")}</tr></thead><tbody>
-      ${mensen.map((id) => `<tr><td>${mens(id).naam}</td>${roosterVan(id).map((d, i) => `<td class="${i === VANDAAG ? "vandaag-kol" : ""}">${d ? d.replace(" tot ", "<br>") : '<span class="klein">vrij</span>'}</td>`).join("")}</tr>`).join("")}
-      </tbody></table></div></section>`;
+      ${keuzeKnoppen([["dag", "Per dag"], ["week", "Per week"], ["mijn", "Mijn rooster"]], leidingBlik, "leiding-blik", "Weergave rooster")}
+      ${leidingBlik !== "mijn" ? verzoekenLeiding() : ""}
+      <section class="sectie">${inhoud}</section>`;
   }
-  const mijn = S.verzoeken.filter((v) => v.wie === S.kijker);
-  return `<div class="pagina-kop"><h1>Mijn rooster</h1><p>Week 28 · 12 tot en met 18 juli</p></div>
-    ${mijn.length ? `<div class="kaart" style="margin-bottom:14px"><div class="vet" style="margin-bottom:6px">Mijn verzoeken</div>${mijn.map((v) => `<div class="rij" style="justify-content:space-between;padding:4px 0"><span>${v.soort} · ${DAGEN_LANG[v.dag]}</span><span class="label ${v.status === "goedgekeurd" ? "klaar" : v.status === "afgewezen" ? "urgent" : "bezig"}">${v.status === "open" ? "Wacht op leiding" : v.status === "goedgekeurd" ? "Goedgekeurd" : "Afgewezen"}</span></div>`).join("")}</div>` : ""}
-    <ul class="lijst">${roosterVan(S.kijker).map((d, i) => {
-      const al = mijn.some((v) => v.dag === i && v.status === "open");
-      return `<li class="kaart dienst ${i === VANDAAG ? "vandaag" : ""} ${d ? "" : "vrij"}">
-        <div class="dienst-dag"><div class="d">${DAGEN[i]}</div><div class="n">${12 + i}</div></div>
-        <div><div class="dienst-tijd">${d || "Vrij"}</div><div class="klein">${i === VANDAAG ? "Vandaag" : d ? esc(afdNaam(ik().afd)) : ""}</div></div>
-        <div class="dienst-acties">${d && !al ? `<button class="mini-knop" data-actie="verzoek-maken" data-soort="Dienst ruilen" data-dag="${i}">${ic("ruilen")} Ruilen</button><button class="mini-knop" data-actie="verzoek-maken" data-soort="Vrij vragen" data-dag="${i}">Vrij</button>` : al ? '<span class="label bezig">Verzoek loopt</span>' : ""}</div>
-      </li>`;
-    }).join("")}</ul>`;
+  return `<div class="pagina-kop"><h1>Mijn rooster</h1><p>${roosterBlik === "maand" ? `${MAAND.naam} ${MAAND.jaar}` : "Week 28 · 12 tot en met 18 juli"}</p></div>${mijnRooster()}`;
 }
 
 /* team */
@@ -411,7 +516,9 @@ function paginaTeam() {
     }).join("")}</div>`;
   }).join("");
   const knop = isLeiding() ? `<button class="knop breed" data-actie="uitnodigen" style="margin-bottom:6px">${ic("uitnodigen")} Nieuwe collega toevoegen</button><p class="klein" style="margin:0 0 4px;text-align:center">Seizoenskrachten krijgen een link. Na hun laatste werkdag stopt de toegang vanzelf.</p>` : "";
-  return `<div class="pagina-kop"><h1>Team</h1><p>Wie werkt er vandaag. Je stuurt collega's een bericht in de app, zonder hun telefoonnummer te zien.</p></div>${knop}${groepen}`;
+  const weer = `<div class="kaart weer-kaart"><div class="klein">Op het strand vandaag (voorbeeld)</div><div class="weer">
+      <span>${ic("zon")} 21 graden, zon en wolken</span><span>${ic("wind")} Wind ZW 4</span><span>${ic("golf")} Zee 18 graden</span></div></div>`;
+  return `<div class="pagina-kop"><h1>Team</h1><p>Wie werkt er vandaag. Je stuurt collega's een bericht in de app, zonder hun telefoonnummer te zien.</p></div>${weer}${knop}${groepen}`;
 }
 
 /* checklists */
@@ -451,8 +558,9 @@ function extraKaarten() {
 }
 
 function paginaMeer() {
-  const item = (id, naam, uitleg) => `<li><a class="kaart kanaal-rij" href="#/${id}"><span class="kanaal-icoon">${ic(id)}</span><span class="kanaal-tekst"><span class="vet" style="color:var(--donker)">${naam}</span><div class="klein">${uitleg}</div></span></a></li>`;
+  const item = (id, naam, uitleg, icoon = id) => `<li><a class="kaart kanaal-rij" href="#/${id}"><span class="kanaal-icoon">${ic(icoon)}</span><span class="kanaal-tekst"><span class="vet" style="color:var(--donker)">${naam}</span><div class="klein">${uitleg}</div></span></a></li>`;
   return `<div class="pagina-kop"><h1>Meer</h1></div><ul class="lijst">
+    ${isLeiding() ? item("week", "Weekcijfers", "Hoe de week loopt", "grafiek") : ""}
     ${item("checklists", "Checklists", "Openen en sluiten per afdeling")}
     ${item("team", "Team", "Wie werkt er vandaag")}
     ${item("meldingen", "Meldingen en instellingen", "Wanneer je een melding krijgt")}
@@ -460,7 +568,7 @@ function paginaMeer() {
   <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
-  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 19 december, middag</p>`;
+  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december</p>`;
 }
 
 /* ---------------- stijl van de app ---------------- */
@@ -483,13 +591,13 @@ function tekenStijlZij() {
 
 /* ---------------- rondleiding ---------------- */
 const TOUR = [
-  ["sanne", "#/vandaag", "Overzicht voor de leiding", "Sanne ziet direct wat er speelt: per afdeling wie er werkt, open taken, wat urgent is en hoe de week loopt."],
+  ["sanne", "#/vandaag", "Overzicht voor de leiding", "Sanne ziet direct wat er speelt: wat urgent is, open taken en per afdeling wie er werkt. De weekcijfers staan een tik verder."],
   ["sanne", "#/kanalen", "Kanalen in plaats van WhatsApp-groepen", "Elke afdeling heeft een eigen kanaal. Werk en privé lopen niet meer door elkaar."],
   ["sanne", "#/kanaal/facilitair", "Van bericht naar taak", "Met één tik wordt een bericht een taak, met wie het doet en wanneer. De digitale collega stelt het zelf voor."],
   ["lisa", "#/kanalen", "Alleen je eigen afdeling", "Lisa van de bediening ziet alleen Bediening en Algemeen. Geen ruis van andere afdelingen."],
   ["marta", "#/kanaal/bediening", "Iedereen leest in zijn eigen taal", "Marta spreekt geen Nederlands. De digitale collega vertaalt de berichten voor haar naar het Engels."],
-  ["lisa", "#/rooster", "Het rooster op zak", "Dienst ruilen of vrij vragen gaat in de app. Geen gebel en geen briefjes meer."],
-  ["sanne", "#/rooster", "Goedkeuren met één tik", "De leiding ziet alle verzoeken op één plek en keurt ze direct goed of af."],
+  ["lisa", "#/rooster", "Het rooster op zak", "Lisa ziet haar diensten per week of per maand, met haar uren. Ruilen of vrij vragen gaat in de app."],
+  ["sanne", "#/rooster", "Goedkeuren met één tik", "De leiding keurt verzoeken direct goed of af. Daaronder het rooster per dag: per afdeling wie er werkt."],
   ["tom", "#/checklists", "Openen en sluiten", "Elke afdeling werkt een vaste checklist af. Bij elk vinkje staat wie en hoe laat."],
   ["sanne", "#/team", "Seizoenskrachten in een paar tellen", "Nieuwe collega's krijgen een link. Na hun laatste werkdag stopt de toegang vanzelf."],
   ["lisa", "#/meldingen", "Rustig voor iedereen", "Alleen urgente berichten en nieuwe taken geven een melding. Privénummers blijven privé."],
@@ -509,7 +617,7 @@ function tourBalk() {
 function gaNaarStap(i) {
   tour = i;
   const [kijker, hash] = TOUR[i];
-  S.kijker = kijker; kanaalTab = "berichten"; tekenKijker();
+  S.kijker = kijker; kanaalTab = "berichten"; roosterBlik = "week"; leidingBlik = "dag"; roosterDag = VANDAAG; maandDag = DAG_VANDAAG; tekenKijker();
   if (location.hash === hash) teken(); else location.hash = hash;
   window.scrollTo(0, 0);
 }
@@ -620,11 +728,11 @@ function teken() {
   const inhoud = document.getElementById("inhoud");
   const paginas = {
     vandaag: paginaVandaag, kanalen: paginaKanalen, kanaal: () => paginaKanaal(id), taken: paginaTaken,
-    rooster: paginaRooster, team: paginaTeam, checklists: () => paginaChecklists(id), meldingen: paginaMeldingen, meer: paginaMeer,
+    rooster: paginaRooster, week: paginaWeek, team: paginaTeam, checklists: () => paginaChecklists(id), meldingen: paginaMeldingen, meer: paginaMeer,
   };
   inhoud.innerHTML = tourBalk() + (paginas[pagina] || paginaVandaag)();
   tekenNav(pagina);
-  document.title = `${{ vandaag: "Vandaag", kanalen: "Kanalen", kanaal: kanaalInfo(id)?.naam || "Kanaal", taken: "Taken", rooster: "Rooster", team: "Team", checklists: "Checklists", meldingen: "Meldingen", meer: "Meer" }[pagina] || "Vandaag"} · Paal 17 Team`;
+  document.title = `${{ vandaag: "Vandaag", kanalen: "Kanalen", kanaal: kanaalInfo(id)?.naam || "Kanaal", taken: "Taken", rooster: "Rooster", week: "Deze week", team: "Team", checklists: "Checklists", meldingen: "Meldingen", meer: "Meer" }[pagina] || "Vandaag"} · Paal 17 Team`;
   const sleutel = pagina + (id || "");
   if (sleutel !== vorigePagina) {
     if (pagina === "kanaal" && kanaalTab === "berichten") window.scrollTo(0, document.body.scrollHeight);
@@ -650,6 +758,10 @@ document.addEventListener("click", (e) => {
     case "kanaal-tab": kanaalTab = d.tab; teken(); return;
     case "filter": takenFilter = d.afd; teken(); return;
     case "rooster-afd": roosterAfd = d.afd; teken(); return;
+    case "rooster-blik": roosterBlik = d.waarde; teken(); return;
+    case "leiding-blik": leidingBlik = d.waarde; teken(); return;
+    case "rooster-dag": roosterDag = Number(d.dag); teken(); return;
+    case "maand-dag": maandDag = Number(d.dag); teken(); return;
     case "zet-status": case "volgende-status": {
       const t = S.taken.find((x) => x.id === d.id);
       const volg = { open: "bezig", bezig: "klaar", klaar: "open" };
