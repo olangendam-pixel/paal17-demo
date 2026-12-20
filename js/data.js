@@ -7,6 +7,7 @@ export const AFDELINGEN = [
   { id: "bev-keuken", naam: "Bevoorrading keuken", uitleg: "Vers, vis en droog" },
   { id: "bev-algemeen", naam: "Bevoorrading algemeen", uitleg: "Dranken en non food" },
   { id: "facilitair", naam: "Facilitair", uitleg: "Onderhoud en storingen" },
+  { id: "schoonmaak", naam: "Schoonmaak", uitleg: "Paviljoen, toiletten en terras" },
   { id: "woningen", naam: "Personeelswoningen", uitleg: "Woonunits voor personeel" },
   { id: "strandhuisjes", naam: "Strandhuisjes", uitleg: "Verhuur en schoonmaak" },
 ];
@@ -29,7 +30,9 @@ export const MENSEN = {
   bas: { naam: "Bas", afd: "bev-algemeen", rol: "Magazijn" },
   ahmed: { naam: "Ahmed", afd: "facilitair", rol: "Technische dienst" },
   emre: { naam: "Emre", afd: "facilitair", rol: "Klusser" },
-  pieter: { naam: "Pieter", afd: "facilitair", rol: "Schoonmaak" },
+  pieter: { naam: "Pieter", afd: "schoonmaak", rol: "Teamleider schoonmaak" },
+  anouk: { naam: "Anouk", afd: "schoonmaak", rol: "Schoonmaak" },
+  kim: { naam: "Kim", afd: "schoonmaak", rol: "Schoonmaak" },
   ilse: { naam: "Ilse", afd: "woningen", rol: "Beheer woonunits" },
   noor: { naam: "Noor", afd: "strandhuisjes", rol: "Verhuur strandhuisjes" },
 };
@@ -72,6 +75,8 @@ export const ROOSTER = {
   ahmed: ["07:30 tot 16:00", "07:30 tot 16:00", "07:30 tot 16:00", "07:30 tot 16:00", null, null, "09:00 tot 13:00"],
   emre: [null, "08:00 tot 16:30", "08:00 tot 16:30", "08:00 tot 16:30", "08:00 tot 16:30", "08:00 tot 16:30", null],
   pieter: ["06:00 tot 12:00", "06:00 tot 12:00", "06:00 tot 12:00", "06:00 tot 12:00", "06:00 tot 12:00", null, null],
+  anouk: [null, "07:00 tot 13:00", "07:00 tot 13:00", null, "07:00 tot 13:00", "07:00 tot 13:00", "07:00 tot 13:00"],
+  kim: ["17:00 tot 23:00", null, "17:00 tot 23:00", "17:00 tot 23:00", null, "17:00 tot 23:00", "17:00 tot 23:00"],
   ilse: ["09:00 tot 15:00", null, "09:00 tot 15:00", null, "09:00 tot 15:00", null, null],
   noor: [null, null, "10:00 tot 18:00", "10:00 tot 18:00", "10:00 tot 18:00", "10:00 tot 18:00", "10:00 tot 18:00"],
 };
@@ -111,6 +116,10 @@ export const BERICHTEN = {
     b("f2", "emre", "De vlonder bij de strandopgang ligt los. Iemand kan erover struikelen.", "wo 09:35", { suggestie: true }),
     b("f3", "pieter", "De afvalcontainers zijn vol. De ophaaldienst komt pas donderdag.", "wo 10:20"),
   ],
+  schoonmaak: [
+    b("sc1", "pieter", "Toiletten bij het terras zijn om 07:30 gedaan. Graag aftekenen op de lijst.", "wo 07:35"),
+    b("sc2", "anouk", "Er is ranja gemorst bij tafel 12. Ik pak het nu op.", "wo 10:40"),
+  ],
   woningen: [
     b("w1", "ilse", "Douche in woonunit 3 doet het niet. Bewoners kunnen tijdelijk in unit 5 douchen.", "di 20:10", { taak: "t4" }),
     b("w2", "ilse", "Schoonmaakrooster van de woonunits hangt bij de ingang.", "wo 09:00"),
@@ -134,11 +143,12 @@ export const TAKEN = [
   { id: "t10", titel: "Contract visleverancier tekenen", afd: "management", wie: "sanne", deadline: "Vrijdag", status: "open", urgent: false, kanaal: "management" },
   { id: "t11", titel: "Twee extra mensen zaterdag regelen", afd: "management", wie: "sanne", deadline: "Donderdag", status: "bezig", urgent: false, kanaal: "management" },
   { id: "t13", titel: "Terras opruimen na het onweer", afd: "bediening", wie: "marta", deadline: "Vandaag 18:00", status: "open", urgent: false, kanaal: "bediening" },
+  { id: "t14", titel: "Extra ronde toiletten terras", afd: "schoonmaak", wie: "anouk", deadline: "Vandaag 14:00", status: "open", urgent: false, kanaal: "schoonmaak" },
   { id: "t12", titel: "Strandhuisje 4 nieuwe sleutel", afd: "strandhuisjes", wie: "noor", deadline: "Morgen", status: "open", urgent: false, kanaal: "strandhuisjes" },
 ];
 
 export const VERZOEKEN = [
-  { id: "v1", soort: "Dienst ruilen", wie: "fleur", dag: 5, reden: "Wil de late dienst ruilen met Daan.", status: "open" },
+  { id: "v1", soort: "Dienst ruilen", wie: "fleur", dag: 5, met: "daan", reden: "Wil de late dienst ruilen met Daan.", status: "open" },
   { id: "v2", soort: "Vrij vragen", wie: "tom", dag: 6, reden: "Verjaardag van mijn moeder.", status: "open" },
   { id: "v3", soort: "Vrij vragen", wie: "lisa", dag: 3, reden: "Afspraak bij de tandarts.", status: "open" },
 ];
@@ -146,14 +156,16 @@ export const VERZOEKEN = [
 export const CHECKLISTS = {
   bediening: { Openen: ["Terrasmeubels neerzetten", "Parasols open (bij weinig wind)", "Kassa en pinautomaat aan", "Menukaarten en dagspecial op tafel", "Koelkasten bar controleren"], Sluiten: ["Terras leeg en parasols dicht", "Kassa tellen", "Bar schoon en koelkasten vol", "Lichten en muziek uit"] },
   keuken: { Openen: ["Temperatuur koelcellen noteren", "Mise en place controleren", "Vis en vers controleren op datum"], Sluiten: ["Alles afgedekt en gelabeld", "Vloer en werkbanken schoon", "Temperatuur koelcellen noteren", "Gas en afzuiging uit"] },
-  facilitair: { Openen: ["Rondje over het terrein", "Strandopgang controleren", "Toiletten controleren"], Sluiten: ["Afval naar de containers", "Hekken op slot"] },
+  facilitair: { Openen: ["Rondje over het terrein", "Strandopgang controleren"], Sluiten: ["Hekken op slot"] },
+  schoonmaak: { Openen: ["Toiletten schoon en bijgevuld", "Terras en vlonder geveegd", "Prullenbakken leeg"], Sluiten: ["Toiletten schoon", "Afval naar de containers", "Vloer zaal gedweild"] },
   management: { Openen: ["Bezetting van vandaag controleren", "Reserveringen doornemen", "Weerbericht in Algemeen zetten"], Sluiten: ["Omzet noteren", "Rooster morgen controleren"] },
 };
 
 export const STANDAARD_AF = {
   "bediening|Openen": { 0: "Lisa 09:58", 1: "Lisa 10:01", 2: "Milan 10:03" },
   "keuken|Openen": { 0: "Tom 11:02" },
-  "facilitair|Openen": { 0: "Ahmed 07:40", 1: "Ahmed 07:52", 2: "Pieter 06:30" },
+  "facilitair|Openen": { 0: "Ahmed 07:40", 1: "Ahmed 07:52" },
+  "schoonmaak|Openen": { 0: "Pieter 07:30", 1: "Pieter 07:45" },
   "management|Openen": { 0: "Sanne 09:05", 1: "Sanne 09:10" },
 };
 
@@ -169,6 +181,7 @@ export const HERKENNING = [
   { woorden: ["lekt", "lek", "kapot", "stuk", "verstopt", "doet het niet", "los", "valt uit", "foutcode", "storing", "lamp"], afd: "facilitair" },
   { woorden: ["op is", "bijna op", "leeg", "bestellen", "tekort", "nodig"], afd: "bev-algemeen" },
   { woorden: ["woonunit", "unit "], afd: "woningen" },
+  { woorden: ["gemorst", "vies", "schoonmaken", "dweilen", "wc ", "toilet"], afd: "schoonmaak" },
   { woorden: ["strandhuisje", "huisje"], afd: "strandhuisjes" },
 ];
 
@@ -192,6 +205,8 @@ export const VERTALINGEN = {
   f1: "Cold room 2 is leaking again. I put a bucket under it.",
   f2: "The boardwalk at the beach entrance is loose. Someone could trip over it.",
   f3: "The waste containers are full. Collection only comes on Thursday.",
+  sc1: "The toilets at the terrace were done at 07:30. Please sign off on the list.",
+  sc2: "Someone spilled lemonade at table 12. I'm cleaning it up now.",
   w1: "Shower in living unit 3 is broken. Residents can shower in unit 5 for now.",
   w2: "The cleaning schedule for the living units is posted at the entrance.",
   s1: "Beach huts 7 and 8 became available on Saturday. They are back online.",
@@ -208,5 +223,8 @@ export const WEEK = {
   storingen: [["Koelcellen", 6], ["Pinautomaten", 4], ["Woonunits", 3], ["Strandopgang", 2]],
   perDag: [5, 7, 6, 4, 8, 5, 3],
 };
+
+// Weer op het strand (voorbeeld). Wind is voor het terras het belangrijkst.
+export const WEER = { wind: "ZW 5", windstoten: 7, temp: 21, lucht: "zon en wolken", zee: 18, advies: "Parasols dicht bij windkracht 6 of meer" };
 
 export const TALEN = [["nl", "Nederlands"], ["en", "English"]];

@@ -602,3 +602,11 @@ a.kaart.verzoek-balk { display: flex; align-items: center; gap: 10px; text-decor
 .schrijf input[type="text"] { min-width: 0; }
 html[data-stijl="standaard"] .urgent-knop { border-radius: 10px; }
 @media (max-width: 899px) { .berichten { padding-bottom: 110px; } }
+
+/* ---------- weer in de kop van Vandaag (20 dec avond): wind voorop ---------- */
+.weer-regel { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 14px; color: var(--welkom-weer); }
+.weer-regel span { display: inline-flex; align-items: center; gap: 6px; }
+.weer-regel svg { width: 17px; height: 17px; }
+.weer-regel .wind { font-weight: 700; color: #fff; }
+.weer-advies { margin-top: 8px; font-size: 13px; color: var(--welkom-zacht); }
+.ongelezen.rood { background: var(--rood); color: #fff; }

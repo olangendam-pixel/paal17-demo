@@ -1,8 +1,8 @@
 import {
   AFDELINGEN, ALGEMEEN, MENSEN, KIJKERS, DAGEN, DAGEN_LANG, VANDAAG, ROOSTER,
   BERICHTEN, TAKEN, VERZOEKEN, CHECKLISTS, STANDAARD_AF, MELDINGEN, HERKENNING,
-  VERTALINGEN, WEEK, TALEN, WEEKDAGEN, MAAND, LABELS,
-} from "./data.js?v=20261220a";
+  VERTALINGEN, WEEK, TALEN, WEEKDAGEN, MAAND, LABELS, WEER,
+} from "./data.js?v=20261220e";
 
 /* ---------------- iconen ---------------- */
 const P = {
@@ -39,15 +39,16 @@ const P = {
   "bev-keuken": "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
   "bev-algemeen": "M2 6h12v10H2zM14 9h4l3 3v4h-7M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4",
   facilitair: "M14 7a4 4 0 1 1 3 3l-9 9a2.1 2.1 0 0 1-3-3z",
+  schoonmaak: "M9 3h5v4H9zM14 4l5-2M14 6l5 1M8 10h7l1 3v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7zM11 7v3",
   woningen: "M3 10.5 12 3l9 7.5V21H3zM9 21v-6h6v6",
   strandhuisjes: "M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v7a2 2 0 0 0 4 0",
 };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || P.kanalen}"/></svg>`;
 
 /* ---------------- toestand ---------------- */
-const SLEUTEL = "paal17-team-demo-v2";
+const SLEUTEL = "paal17-team-demo-v3";
 const kopie = (x) => JSON.parse(JSON.stringify(x));
-const STANDAARD_ONGELEZEN = { algemeen: 1, management: 2, bediening: 2, keuken: 1, "bev-keuken": 1, "bev-algemeen": 1, facilitair: 2, woningen: 1, strandhuisjes: 1 };
+const STANDAARD_ONGELEZEN = { algemeen: 1, management: 2, bediening: 2, keuken: 1, "bev-keuken": 1, "bev-algemeen": 1, facilitair: 2, schoonmaak: 1, woningen: 1, strandhuisjes: 1 };
 
 function beginToestand() {
   const ongelezen = {};
@@ -182,6 +183,12 @@ function paginaVandaag() {
     ${tour === null ? `<button class="welkom-tour" data-actie="tour-start">${ic("rondleiding")} Rondleiding</button>` : ""}
     <h1>${groet()}, ${esc(m.naam)}</h1>
     <p>${DAGEN_LANG[VANDAAG]} · ${dienst ? `Jouw dienst: <strong>${dienst}</strong>` : "Je bent vandaag vrij"}</p>
+    <div class="weer-regel" aria-label="Weer op het strand (voorbeeld)">
+      <span class="wind">${ic("wind")} Wind ${WEER.wind}, stoten ${WEER.windstoten}</span>
+      <span>${ic("zon")} ${WEER.temp} graden</span>
+      <span>${ic("golf")} Zee ${WEER.zee}</span>
+    </div>
+    ${isLeiding() || ["bediening", "facilitair"].includes(m.afd) ? `<div class="weer-advies">${WEER.advies}</div>` : ""}
   </section>`;
 
   urgent.forEach((b) => {
@@ -390,15 +397,27 @@ function takenGegroepeerd(lijst) {
     return `<div class="groep-kop">${statusNaam(s)} <span class="klein">${deel.length}</span></div><ul class="rijen kaart">${deel.map((t) => taakKaart(t)).join("")}</ul>`;
   }).join("");
 }
-let takenFilter = "alle";
-function paginaTaken() {
+function paginaTaken(id) {
   if (isLeiding()) {
-    const afds = AFDELINGEN.filter((a) => S.taken.some((t) => t.afd === a.id));
-    const lijst = takenFilter === "alle" ? S.taken : S.taken.filter((t) => t.afd === takenFilter);
-    return `<div class="pagina-kop"><h1>Alle taken</h1><p>${openTaken(S.taken).length} open, waarvan ${openTaken(S.taken).filter((t) => t.urgent).length} urgent. Tik op het rondje om af te vinken.</p></div>
-      <div class="chips" role="group" aria-label="Filter op afdeling"><button class="chip" data-actie="filter" data-afd="alle" aria-pressed="${takenFilter === "alle"}">Alle</button>${afds.map((a) => `<button class="chip" data-actie="filter" data-afd="${a.id}" aria-pressed="${takenFilter === a.id}">${a.naam}</button>`).join("")}</div>
+    const open = openTaken(S.taken);
+    if (!id) {
+      const rij = (href, icoon, naam, lijst) => {
+        const o = openTaken(lijst), u = o.filter((t) => t.urgent).length;
+        return `<li><a class="kanaal-rij" href="${href}"><span class="kanaal-icoon">${ic(icoon)}</span>
+          <span class="kanaal-tekst"><span class="rij" style="gap:8px"><span class="vet" style="color:var(--donker)">${naam}</span>${u ? '<span class="stip" title="Urgent"></span>' : ""}</span>
+          <div class="voorbeeld">${o.length ? `${o.length} open${u ? `, ${u} urgent` : ""}` : "Geen open taken"}</div></span>
+          ${o.length ? `<span class="ongelezen${u ? " rood" : ""}">${o.length}</span>` : ""}</a></li>`;
+      };
+      return `<div class="pagina-kop"><h1>Taken</h1><p>${open.length} open, waarvan ${open.filter((t) => t.urgent).length} urgent.</p></div>
+        <ul class="rijen kaart">${rij("#/taken/alle", "taken", "Alle taken", S.taken)}</ul>
+        <ul class="rijen kaart" style="margin-top:12px">${AFDELINGEN.map((a) => rij(`#/taken/${a.id}`, a.id, a.naam, S.taken.filter((t) => t.afd === a.id))).join("")}</ul>
+        <div style="margin-top:18px"><button class="knop breed" data-actie="nieuwe-taak" data-afd="facilitair">${ic("plus")} Nieuwe taak</button></div>`;
+    }
+    const alle = id === "alle";
+    const lijst = alle ? S.taken : S.taken.filter((t) => t.afd === id);
+    return `<div class="chat-kop"><a class="terug" href="#/taken" aria-label="Terug naar taken">${ic("terug")}</a>${alle ? "" : `<span class="kanaal-icoon">${ic(id)}</span>`}<div><h1 style="font-size:22px">${alle ? "Alle taken" : esc(afdNaam(id))}</h1><div class="klein">${openTaken(lijst).length} open · tik op het rondje om af te vinken</div></div></div>
       ${takenGegroepeerd(lijst)}
-      <div style="margin-top:18px"><button class="knop breed" data-actie="nieuwe-taak" data-afd="${takenFilter === "alle" ? "facilitair" : takenFilter}">${ic("plus")} Nieuwe taak</button></div>`;
+      <div style="margin-top:18px"><button class="knop breed" data-actie="nieuwe-taak" data-afd="${alle ? "facilitair" : id}">${ic("plus")} Nieuwe taak</button></div>`;
   }
   const mijn = mijnTaken();
   const afdeling = S.taken.filter((t) => t.afd === ik().afd && t.wie !== S.kijker);
@@ -534,9 +553,7 @@ function paginaTeam() {
     }).join("")}</div>`;
   }).join("");
   const knop = isLeiding() ? `<button class="knop breed" data-actie="uitnodigen" style="margin-bottom:6px">${ic("uitnodigen")} Nieuwe collega toevoegen</button><p class="klein" style="margin:0 0 4px;text-align:center">Seizoenskrachten krijgen een link. Na hun laatste werkdag stopt de toegang vanzelf.</p>` : "";
-  const weer = `<div class="kaart weer-kaart"><div class="klein">Op het strand vandaag (voorbeeld)</div><div class="weer">
-      <span>${ic("zon")} 21 graden, zon en wolken</span><span>${ic("wind")} Wind ZW 4</span><span>${ic("golf")} Zee 18 graden</span></div></div>`;
-  return `<div class="pagina-kop"><h1>Team</h1><p>Wie werkt er vandaag. Je stuurt collega's een bericht in de app, zonder hun telefoonnummer te zien.</p></div>${weer}${knop}${groepen}`;
+  return `<div class="pagina-kop"><h1>Team</h1><p>Wie werkt er vandaag. Je stuurt collega's een bericht in de app, zonder hun telefoonnummer te zien.</p></div>${knop}${groepen}`;
 }
 
 /* checklists */
@@ -586,7 +603,7 @@ function paginaMeer() {
   <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
-  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, rustig</p>`;
+  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, avond</p>`;
 }
 
 /* ---------------- stijl van de app ---------------- */
@@ -746,7 +763,7 @@ function teken() {
   const { pagina, id } = route();
   const inhoud = document.getElementById("inhoud");
   const paginas = {
-    vandaag: paginaVandaag, kanalen: paginaKanalen, kanaal: () => paginaKanaal(id), taken: paginaTaken,
+    vandaag: paginaVandaag, kanalen: paginaKanalen, kanaal: () => paginaKanaal(id), taken: () => paginaTaken(id),
     rooster: () => paginaRooster(id), week: paginaWeek, team: paginaTeam, checklists: () => paginaChecklists(id), meldingen: paginaMeldingen, meer: paginaMeer,
   };
   inhoud.innerHTML = tourBalk() + (paginas[pagina] || paginaVandaag)();
@@ -777,7 +794,6 @@ document.addEventListener("click", (e) => {
     case "sluit-link": sluitVenster(); return; // de link zelf navigeert
     case "taak-open": taakVensterDetail(d.id); return;
     case "kanaal-tab": kanaalTab = d.tab; teken(); return;
-    case "filter": takenFilter = d.afd; teken(); return;
     case "rooster-afd": roosterAfd = d.afd; teken(); return;
     case "rooster-blik": roosterBlik = d.waarde; teken(); return;
     case "leiding-blik": leidingBlik = d.waarde; teken(); return;
@@ -861,7 +877,7 @@ document.addEventListener("change", async (e) => {
     return;
   }
   if (e.target.id === "kijker") {
-    S.kijker = e.target.value; kanaalTab = "berichten"; takenFilter = "alle";
+    S.kijker = e.target.value; kanaalTab = "berichten";
     const { pagina, id } = route();
     if (pagina === "kanaal" && !magZien(id)) location.hash = "#/kanalen";
     teken(); toast(`Je kijkt nu als ${ik().naam}`);
