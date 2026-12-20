@@ -148,7 +148,7 @@ export const TAKEN = [
 ];
 
 export const VERZOEKEN = [
-  { id: "v1", soort: "Dienst ruilen", wie: "fleur", dag: 5, met: "daan", reden: "Wil de late dienst ruilen met Daan.", status: "open" },
+  { id: "v1", soort: "Dienst ruilen", wie: "fleur", dag: 5, met: "marta", reden: "Wil haar late dienst ruilen met de dagdienst van Marta. Marta vindt het goed.", status: "open" },
   { id: "v2", soort: "Vrij vragen", wie: "tom", dag: 6, reden: "Verjaardag van mijn moeder.", status: "open" },
   { id: "v3", soort: "Vrij vragen", wie: "lisa", dag: 3, reden: "Afspraak bij de tandarts.", status: "open" },
 ];

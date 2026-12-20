@@ -610,3 +610,19 @@ html[data-stijl="standaard"] .urgent-knop { border-radius: 10px; }
 .weer-regel .wind { font-weight: 700; color: #fff; }
 .weer-advies { margin-top: 8px; font-size: 13px; color: var(--welkom-zacht); }
 .ongelezen.rood { background: var(--rood); color: #fff; }
+
+/* ---------- rooster aanpassen door de leiding (20 dec) ---------- */
+button.afd-rij { width: 100%; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.afd-rij + button.afd-rij, .afd-rij + .afd-rij { border-top: 1px solid var(--lijn); }
+button.afd-rij:hover { background: var(--bg); }
+.dienst-plus { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--lijn); background: var(--wit); display: grid; place-items: center; margin-left: 8px; color: var(--primair); flex: none; }
+.dienst-plus svg { width: 16px; height: 16px; }
+.leeg-rij .afd-naam { color: var(--zacht); }
+.leeg-rij .mini-knop { flex: none; }
+.rooster-label.gewijzigd, .gewijzigd-tekst { color: var(--bezig-tekst); }
+.rooster-label.gewijzigd { background: var(--bezig-bg); }
+.week-cel { width: 100%; min-height: 40px; border: 0; background: none; font: inherit; font-size: 13px; color: inherit; border-radius: 8px; padding: 4px 2px; cursor: pointer; }
+.week-cel:hover { background: var(--zacht-vlak); }
+.week-cel.gewijzigd { background: var(--bezig-bg); color: var(--bezig-tekst); font-weight: 700; }
+.week-tabel td { padding: 4px 2px; }
+.weg-knop { color: var(--rood); }

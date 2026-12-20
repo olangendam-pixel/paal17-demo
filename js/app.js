@@ -2,7 +2,7 @@ import {
   AFDELINGEN, ALGEMEEN, MENSEN, KIJKERS, DAGEN, DAGEN_LANG, VANDAAG, ROOSTER,
   BERICHTEN, TAKEN, VERZOEKEN, CHECKLISTS, STANDAARD_AF, MELDINGEN, HERKENNING,
   VERTALINGEN, WEEK, TALEN, WEEKDAGEN, MAAND, LABELS, WEER,
-} from "./data.js?v=20261220e";
+} from "./data.js?v=20261220f";
 
 /* ---------------- iconen ---------------- */
 const P = {
@@ -66,6 +66,7 @@ function beginToestand() {
     taal: {}, // kijker -> "nl" | "en"
     fotos: {}, // berichtId -> verkleinde foto
     extraMensen: {}, // nieuw uitgenodigde collega's
+    dienstWijz: {}, // id -> {dag: "09:00 tot 17:00" of "" (vrij)}: wijzigingen van de leiding in week 28
     teller: 100,
   };
 }
@@ -77,7 +78,10 @@ const bewaar = () => { try { localStorage.setItem(SLEUTEL, JSON.stringify(S)); }
 /* ---------------- hulp ---------------- */
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const alleMensen = () => ({ ...MENSEN, ...S.extraMensen });
-const roosterVan = (id) => ROOSTER[id] || (S.extraMensen[id] && S.extraMensen[id].rooster) || [null, null, null, null, null, null, null];
+const basisRooster = (id) => ROOSTER[id] || (S.extraMensen[id] && S.extraMensen[id].rooster) || [null, null, null, null, null, null, null];
+const gewijzigd = (id, dag) => !!(S.dienstWijz && S.dienstWijz[id] && dag in S.dienstWijz[id]);
+const roosterVan = (id) => basisRooster(id).map((d, i) => (gewijzigd(id, i) ? S.dienstWijz[id][i] || null : d));
+function zetDienst(id, dag, tijd) { ((S.dienstWijz = S.dienstWijz || {})[id] = S.dienstWijz[id] || {})[dag] = tijd || ""; }
 const taalVan = (id = S.kijker) => (S.taal && S.taal[id]) || alleMensen()[id]?.taal || "nl";
 const mens = (id) => alleMensen()[id] || { naam: id, afd: "", rol: "" };
 const ik = () => mens(S.kijker);
@@ -118,8 +122,7 @@ const weekdagVan = (d) => (d - 1 + MAAND.eersteWeekdag) % 7;
 function dienstOp(id, d) {
   const w = weekdagVan(d);
   const k = Math.floor((d - MAAND.weekBegin) / 7);
-  const patroon = roosterVan(id);
-  return k === 0 ? patroon[w] : patroon[(((w + 2 * k) % 7) + 7) % 7];
+  return k === 0 ? roosterVan(id)[w] : basisRooster(id)[(((w + 2 * k) % 7) + 7) % 7];
 }
 function urenVan(dienst) {
   if (!dienst) return 0;
@@ -450,25 +453,26 @@ function dagRooster() {
   const blokken = AFDELINGEN.map((a) => {
     const op = Object.keys(alleMensen()).filter((id) => alleMensen()[id].afd === a.id && roosterVan(id)[roosterDag])
       .sort((x, y) => begintOm(roosterVan(x)[roosterDag]).localeCompare(begintOm(roosterVan(y)[roosterDag])));
-    if (!op.length) { leeg.push(a.naam); return ""; }
+    if (!op.length) { leeg.push(a); return ""; }
     return `<div class="kaart afd-blok">
-      <div class="afd-kop"><span class="afd-icoon">${ic(a.id)}</span><span class="vet">${a.naam}</span><span class="klein" style="margin-left:auto">${op.length} op dienst</span></div>
-      ${op.map((id) => { const x = roosterVan(id)[roosterDag]; return `<div class="afd-rij"><span class="afd-tijd">${x}</span><span class="afd-naam"><span class="vet">${esc(mens(id).naam)}</span> <span class="klein">${esc(mens(id).rol)}</span></span><span class="afd-labels">${labelHtml(id)}</span></div>`; }).join("")}
+      <div class="afd-kop"><span class="afd-icoon">${ic(a.id)}</span><span class="vet">${a.naam}</span><span class="klein" style="margin-left:auto">${op.length} op dienst</span><button class="dienst-plus" data-actie="dienst-nieuw" data-afd="${a.id}" aria-label="Dienst toevoegen bij ${a.naam}">${ic("plus")}</button></div>
+      ${op.map((id) => { const x = roosterVan(id)[roosterDag]; return `<button class="afd-rij" data-actie="dienst-bewerk" data-id="${id}" data-dag="${roosterDag}"><span class="afd-tijd">${x}</span><span class="afd-naam"><span class="vet">${esc(mens(id).naam)}</span> <span class="klein">${esc(mens(id).rol)}</span></span><span class="afd-labels">${gewijzigd(id, roosterDag) ? '<span class="label rooster-label gewijzigd">Gewijzigd</span>' : ""}${labelHtml(id)}</span></button>`; }).join("")}
     </div>`;
   }).join("");
   return `<div class="chips dag-chips" role="group" aria-label="Kies dag">${DAGEN.map((d, i) => `<button class="chip" data-actie="rooster-dag" data-dag="${i}" aria-pressed="${roosterDag === i}">${d} ${MAAND.weekBegin + i}</button>`).join("")}</div>
     <div class="sectie-kop" style="margin-top:14px"><h2>${DAGEN_LANG[roosterDag]}</h2><span class="klein">${roosterDag === VANDAAG ? "Vandaag" : ""}</span></div>
-    <p class="klein" style="margin:-4px 0 10px">BHV: bedrijfshulpverlener · Sleutel: opent of sluit af</p>
+    <p class="klein" style="margin:-4px 0 10px">Tik op een dienst om hem te wijzigen. BHV: bedrijfshulpverlener · Sleutel: opent of sluit af</p>
     ${blokken}
-    ${leeg.length ? `<p class="klein" style="margin:10px 2px 0">Niemand ingeroosterd: ${leeg.join(", ")}</p>` : ""}`;
+    ${leeg.length ? `<div class="kaart afd-blok"><div class="afd-kop"><span class="vet">Niemand ingeroosterd</span></div>${leeg.map((a) => `<div class="afd-rij leeg-rij"><span class="afd-icoon">${ic(a.id)}</span><span class="afd-naam">${a.naam}</span><button class="mini-knop" data-actie="dienst-nieuw" data-afd="${a.id}">${ic("plus")} Dienst</button></div>`).join("")}</div>` : ""}`;
 }
 
 function weekTabel() {
   const mensen = Object.keys(alleMensen()).filter((id) => alleMensen()[id].afd === roosterAfd);
   return `<div class="chips" role="group" aria-label="Kies afdeling">${AFDELINGEN.map((a) => `<button class="chip" data-actie="rooster-afd" data-afd="${a.id}" aria-pressed="${roosterAfd === a.id}">${a.naam}</button>`).join("")}</div>
     <div class="kaart tabel-wrap" style="margin-top:10px;padding:6px 12px"><table class="week-tabel"><thead><tr><th>Naam</th>${DAGEN.map((d, i) => `<th class="${i === VANDAAG ? "vandaag-kol" : ""}">${d}</th>`).join("")}</tr></thead><tbody>
-    ${mensen.map((id) => `<tr><td>${mens(id).naam}</td>${roosterVan(id).map((d, i) => `<td class="${i === VANDAAG ? "vandaag-kol" : ""}">${d ? d.replace(" tot ", "<br>") : '<span class="klein">vrij</span>'}</td>`).join("")}</tr>`).join("")}
-    </tbody></table></div>`;
+    ${mensen.map((id) => `<tr><td>${mens(id).naam}</td>${roosterVan(id).map((d, i) => `<td class="${i === VANDAAG ? "vandaag-kol" : ""}"><button class="week-cel${gewijzigd(id, i) ? " gewijzigd" : ""}" data-actie="dienst-bewerk" data-id="${id}" data-dag="${i}" aria-label="${esc(mens(id).naam)}, ${DAGEN_LANG[i]}: ${d || "vrij"}">${d ? d.replace(" tot ", "<br>") : '<span class="klein">vrij</span>'}</button></td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <p class="klein" style="margin:8px 2px 0">Tik op een vakje om een dienst te wijzigen of toe te voegen.</p>`;
 }
 
 /* eigen rooster: uren, week of maand */
@@ -486,7 +490,7 @@ function ruilKnoppen(dagIndex, mijn) {
 function mijnWeek(mijn) {
   return `<ul class="lijst">${roosterVan(S.kijker).map((d, i) => `<li class="kaart dienst ${i === VANDAAG ? "vandaag" : ""} ${d ? "" : "vrij"}">
       <div class="dienst-dag"><div class="d">${DAGEN[i]}</div><div class="n">${MAAND.weekBegin + i}</div></div>
-      <div><div class="dienst-tijd">${d || "Vrij"}</div><div class="klein">${i === VANDAAG ? "Vandaag" : d ? esc(afdNaam(ik().afd)) : ""}</div></div>
+      <div><div class="dienst-tijd">${d || "Vrij"}</div><div class="klein">${i === VANDAAG ? "Vandaag" : d ? esc(afdNaam(ik().afd)) : ""}${gewijzigd(S.kijker, i) ? `${i === VANDAAG || d ? " · " : ""}<span class="gewijzigd-tekst">gewijzigd door de leiding</span>` : ""}</div></div>
       <div class="dienst-acties">${ruilKnoppen(i, mijn)}</div>
     </li>`).join("")}</ul>`;
 }
@@ -603,7 +607,7 @@ function paginaMeer() {
   <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
-  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, avond</p>`;
+  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, rooster aanpassen</p>`;
 }
 
 /* ---------------- stijl van de app ---------------- */
@@ -632,7 +636,7 @@ const TOUR = [
   ["lisa", "#/kanalen", "Alleen je eigen afdeling", "Lisa van de bediening ziet alleen Bediening en Algemeen. Geen ruis van andere afdelingen."],
   ["marta", "#/kanaal/bediening", "Iedereen leest in zijn eigen taal", "Marta spreekt geen Nederlands. De digitale collega vertaalt de berichten voor haar naar het Engels."],
   ["lisa", "#/rooster", "Het rooster op zak", "Lisa ziet haar diensten per week of per maand, met haar uren. Ruilen of vrij vragen gaat in de app."],
-  ["sanne", "#/rooster", "Het rooster per dag", "Per afdeling wie er werkt en hoe laat. In één blik zie je of de bezetting klopt."],
+  ["sanne", "#/rooster", "Het rooster per dag", "Per afdeling wie er werkt en hoe laat. Tik op een dienst om hem te wijzigen, of voeg met het plusje een dienst toe."],
   ["sanne", "#/rooster/verzoeken", "Goedkeuren met één tik", "De leiding ziet alle verzoeken op één plek en keurt ze direct goed of af."],
   ["tom", "#/checklists", "Openen en sluiten", "Elke afdeling werkt een vaste checklist af. Bij elk vinkje staat wie en hoe laat."],
   ["sanne", "#/team", "Seizoenskrachten in een paar tellen", "Nieuwe collega's krijgen een link. Na hun laatste werkdag stopt de toegang vanzelf."],
@@ -735,6 +739,30 @@ function verzoekVenster(soort, dag) {
   </form>`);
 }
 
+const TIJDEN = Array.from({ length: 36 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+const EIND_TIJDEN = [...TIJDEN.slice(2), "00:00"];
+function dienstVenster({ id = null, dag, afd = null }) {
+  const x = id ? roosterVan(id)[dag] : null;
+  const [van, tot] = x ? x.split(" tot ") : ["10:00", "18:00"];
+  const kandidaten = afd ? Object.keys(alleMensen()).filter((p) => alleMensen()[p].afd === afd) : [];
+  const vrij = kandidaten.filter((p) => !roosterVan(p)[dag]);
+  const keuzes = vrij.length ? vrij : kandidaten;
+  openVenster(`<form data-form="dienst" data-dag="${dag}" ${id ? `data-id="${id}"` : ""}>
+    <div class="rij" style="justify-content:space-between"><h2>${id ? (x ? "Dienst wijzigen" : "Dienst toevoegen") : `Dienst toevoegen`}</h2><button type="button" class="terug" data-actie="sluit" aria-label="Sluiten">✕</button></div>
+    <p class="klein" style="margin:4px 0 0">${DAGEN_LANG[dag]}${id ? ` · ${esc(mens(id).naam)}, ${esc(afdNaam(mens(id).afd))}` : ` · ${esc(afdNaam(afd))}`}</p>
+    ${id ? "" : `<div class="veld"><label for="d-wie">Wie</label><select id="d-wie" name="wie">${keuzes.map((p) => `<option value="${p}">${esc(mens(p).naam)}${roosterVan(p)[dag] ? ` (werkt al ${roosterVan(p)[dag]})` : ""}</option>`).join("")}</select></div>`}
+    <div class="grid-2">
+      <div class="veld"><label for="d-van">Begin</label><select id="d-van" name="van">${TIJDEN.map((t) => `<option ${t === van ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="veld"><label for="d-tot">Einde</label><select id="d-tot" name="tot">${EIND_TIJDEN.map((t) => `<option ${t === tot ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    </div>
+    <p class="klein" style="margin:10px 0 0">${id ? esc(mens(id).naam) : "Je collega"} krijgt een melding van de wijziging.</p>
+    <div class="venster-knoppen">${x ? `<button type="button" class="knop licht weg-knop" data-actie="dienst-weg" data-id="${id}" data-dag="${dag}">Weghalen</button>` : `<button type="button" class="knop licht" data-actie="sluit">Annuleren</button>`}<button class="knop" type="submit">Opslaan</button></div>
+  </form>`);
+}
+function roosterMelding(id, dag, tekst) {
+  S.meldingen.unshift({ id: nieuwId("n"), kanaal: mens(id).afd, tekst: `Rooster ${mens(id).naam}, ${DAGEN_LANG[dag].toLowerCase()}: ${tekst}`, tijd: nu(), soort: "rooster" });
+}
+
 function uitnodigVenster() {
   openVenster(`<form data-form="uitnodigen">
     <div class="rij" style="justify-content:space-between"><h2>Nieuwe collega</h2><button type="button" class="terug" data-actie="sluit" aria-label="Sluiten">✕</button></div>
@@ -824,9 +852,22 @@ document.addEventListener("click", (e) => {
     case "herinner": toast("Herinnering gestuurd naar wie het nog niet las"); return;
     case "verzoek": {
       const v = S.verzoeken.find((x) => x.id === d.id); v.status = d.besluit;
-      toast(`${mens(v.wie).naam} krijgt bericht: ${d.besluit}`); teken(); return;
+      let aangepast = false;
+      if (d.besluit === "goedgekeurd" && v.soort === "Vrij vragen" && roosterVan(v.wie)[v.dag]) { zetDienst(v.wie, v.dag, ""); aangepast = true; }
+      if (d.besluit === "goedgekeurd" && v.soort === "Dienst ruilen" && v.met) {
+        const a = roosterVan(v.wie)[v.dag], b = roosterVan(v.met)[v.dag];
+        zetDienst(v.wie, v.dag, b); zetDienst(v.met, v.dag, a); aangepast = true;
+      }
+      toast(`${mens(v.wie).naam} krijgt bericht: ${d.besluit}${aangepast ? ". Het rooster is aangepast" : ""}`); teken(); return;
     }
     case "verzoek-maken": verzoekVenster(d.soort, Number(d.dag)); return;
+    case "dienst-bewerk": if (isLeiding()) dienstVenster({ id: d.id, dag: Number(d.dag) }); return;
+    case "dienst-nieuw": dienstVenster({ dag: roosterDag, afd: d.afd }); return;
+    case "dienst-weg": {
+      const dag = Number(d.dag);
+      zetDienst(d.id, dag, ""); roosterMelding(d.id, dag, "dienst vervalt");
+      sluitVenster(); toast(`Dienst weggehaald. ${mens(d.id).naam} krijgt een melding`); teken(); return;
+    }
     case "vink": {
       const sleutel = `${d.afd}|${d.lijst}`;
       const lijst = (S.afgevinkt[sleutel] = S.afgevinkt[sleutel] || {});
@@ -930,11 +971,21 @@ document.addEventListener("submit", (e) => {
     uitnodigKlaar(naam, fd.get("afd"), fd.get("einde"), code);
     teken(); return;
   }
+  if (f.dataset.form === "dienst") {
+    const fd = new FormData(f);
+    const id = f.dataset.id || fd.get("wie");
+    const dag = Number(f.dataset.dag);
+    if (fd.get("van") === fd.get("tot")) { toast("Begin en einde zijn gelijk"); return; }
+    const tijd = `${fd.get("van")} tot ${fd.get("tot")}`;
+    const was = roosterVan(id)[dag];
+    zetDienst(id, dag, tijd); roosterMelding(id, dag, was ? `${was} wordt ${tijd}` : `nieuwe dienst ${tijd}`);
+    sluitVenster(); toast(`Opgeslagen. ${mens(id).naam} krijgt een melding`); teken(); return;
+  }
   if (f.dataset.form === "verzoek") {
     const fd = new FormData(f);
     const met = fd.get("met");
     const reden = (fd.get("reden") || "").trim() || (met ? `Wil ruilen met ${mens(met).naam}.` : "Geen toelichting.");
-    S.verzoeken.push({ id: nieuwId("v"), soort: f.dataset.soort, wie: S.kijker, dag: Number(f.dataset.dag), reden: met && !reden.includes(mens(met).naam) ? `${reden} (ruilen met ${mens(met).naam})` : reden, status: "open" });
+    S.verzoeken.push({ id: nieuwId("v"), soort: f.dataset.soort, wie: S.kijker, dag: Number(f.dataset.dag), ...(met ? { met } : {}), reden: met && !reden.includes(mens(met).naam) ? `${reden} (ruilen met ${mens(met).naam})` : reden, status: "open" });
     sluitVenster(); toast("Verzoek verstuurd naar de leiding"); teken(); return;
   }
 });
