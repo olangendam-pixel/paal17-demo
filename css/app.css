@@ -563,3 +563,24 @@ html[data-stijl="standaard"] { --werk-bg: #DBE7FF; --werk-tekst: #1D4ED8; --afd-
 .zijbalk .merk-sub { color: var(--zij-sub); }
 .push-icoon img { width: 30px; height: auto; filter: invert(1); }
 html[data-stijl="paal17"] .push-icoon img { filter: invert(.97) sepia(.15); }
+
+/* ---------- compacte lijsten (20 dec): één kaart met regels in plaats van losse kaarten ---------- */
+.rijen { list-style: none; margin: 0; padding: 0 14px; }
+.rijen > li { min-width: 0; }
+.rijen > li + li { border-top: 1px solid var(--lijn); }
+.rijen .kanaal-rij { padding: 11px 0; }
+.rijen .kanaal-icoon { width: 38px; height: 38px; border-radius: 10px; }
+.rijen .kanaal-icoon svg { width: 20px; height: 20px; }
+.taak-rij { display: flex; gap: 12px; align-items: center; padding: 9px 0; }
+.taak-rij .vink { margin-top: 0; }
+.taak-open { flex: 1; min-width: 0; display: block; text-align: left; border: 0; background: none; padding: 2px 0; }
+.taak-open .taak-titel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.taak-open .taak-titel .stip { margin-right: 7px; vertical-align: 2px; }
+.taak-sub { display: block; font-size: 13px; color: var(--zacht); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.urgent-woord { color: var(--rood); font-weight: 700; }
+.taak-rij.is-klaar .taak-titel { text-decoration: line-through; color: var(--zacht); font-weight: 400; }
+.groep-kop + .rijen { margin-top: 0; }
+.taak-detail { margin: 12px 0 0; display: grid; gap: 0; }
+.taak-detail > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--lijn); }
+.taak-detail dt { color: var(--zacht); font-size: 14px; }
+.taak-detail dd { margin: 0; font-weight: 700; color: var(--donker); text-align: right; }

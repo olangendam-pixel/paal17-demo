@@ -206,12 +206,12 @@ function paginaVandaag() {
       <a class="kaart cijfer" href="#/kanalen"><div class="getal">${ongelezenTotaal()}</div><div class="uitleg">ongelezen</div></a>
       <a class="kaart cijfer" href="#/rooster"><div class="getal">${S.verzoeken.filter((v) => v.status === "open").length}</div><div class="uitleg">verzoeken</div></a>
     </div>`;
-    html += `<section class="sectie"><div class="sectie-kop"><h2>Per afdeling vandaag</h2><a href="#/week">Weekcijfers</a></div><ul class="lijst">`;
+    html += `<section class="sectie"><div class="sectie-kop"><h2>Per afdeling vandaag</h2><a href="#/week">Weekcijfers</a></div><ul class="rijen kaart">`;
     AFDELINGEN.filter((a) => a.id !== "management").forEach((a) => {
       const open = openTaken(S.taken.filter((t) => t.afd === a.id));
       const urg = open.filter((t) => t.urgent).length;
       const opDienst = Object.keys(alleMensen()).filter((id) => alleMensen()[id].afd === a.id && roosterVan(id)[VANDAAG]).length;
-      html += `<li><a class="kaart kanaal-rij" href="#/kanaal/${a.id}">
+      html += `<li><a class="kanaal-rij" href="#/kanaal/${a.id}">
         <span class="kanaal-icoon">${ic(a.id)}</span>
         <span class="kanaal-tekst"><span class="vet" style="color:var(--donker)">${a.naam}</span><br><span class="klein">${opDienst} op dienst · ${open.length} open ${open.length === 1 ? "taak" : "taken"}</span></span>
         ${urg ? `<span class="label urgent"><span class="stip"></span> ${urg} urgent</span>` : ""}
@@ -221,7 +221,7 @@ function paginaVandaag() {
   } else {
     html += komendeKaart();
     html += `<section class="sectie"><div class="sectie-kop"><h2>Jouw taken</h2><a href="#/taken">Alles bekijken</a></div>`;
-    html += mijn.length ? `<ul class="lijst">${mijn.slice(0, 3).map(taakKaart).join("")}</ul>` : `<div class="kaart leeg">Geen open taken. Lekker bezig.</div>`;
+    html += mijn.length ? `<ul class="rijen kaart">${mijn.slice(0, 3).map((t) => taakKaart(t, true)).join("")}</ul>` : `<div class="kaart leeg">Geen open taken. Lekker bezig.</div>`;
     html += `</section>`;
   }
   return html;
@@ -261,21 +261,19 @@ function paginaKanalen() {
     const berichten = S.berichten[k.id] || [];
     const laatste = berichten[berichten.length - 1];
     const ong = S.ongelezen[S.kijker]?.[k.id] || 0;
-    const open = k.id === "algemeen" ? 0 : openTaken(S.taken.filter((t) => t.afd === k.id)).length;
     const urg = berichten.some((b) => b.urgent);
-    return `<li><a class="kaart kanaal-rij" href="#/kanaal/${k.id}">
+    return `<li><a class="kanaal-rij" href="#/kanaal/${k.id}">
       <span class="kanaal-icoon">${ic(k.id)}</span>
       <span class="kanaal-tekst">
         <span class="rij" style="gap:8px"><span class="vet" style="color:var(--donker)">${k.naam}</span>${urg ? '<span class="stip" title="Urgent bericht"></span>' : ""}</span>
         <div class="voorbeeld">${laatste ? `${esc(mens(laatste.van).naam)}: ${esc(laatste.tekst ? tekstVoor(laatste) : "Foto")}` : k.uitleg}</div>
-        <div class="klein">${open ? `${open} open ${open === 1 ? "taak" : "taken"}` : k.uitleg}</div>
       </span>
       ${ong ? `<span class="ongelezen" aria-label="${ong} ongelezen">${ong}</span>` : ""}
     </a></li>`;
   }).join("");
   return `
   <div class="pagina-kop"><h1>Kanalen</h1><p>${isLeiding() ? "Je ziet als leiding alle afdelingen." : `Je ziet ${esc(afdNaam(ik().afd))} en Algemeen. Andere afdelingen zijn afgeschermd.`}</p></div>
-  <ul class="lijst">${lijst}</ul>`;
+  <ul class="rijen kaart">${lijst}</ul>`;
 }
 
 let kanaalTab = "berichten";
@@ -354,26 +352,41 @@ function schrijfBalk(id, mag) {
 
 /* taken */
 const statusNaam = (s) => ({ open: "Open", bezig: "Bezig", klaar: "Klaar" }[s]);
-function taakKaart(t) {
-  return `<li class="kaart taak ${t.status === "klaar" ? "is-klaar" : ""}">
+function taakMeta(t) {
+  const delen = [];
+  if (isLeiding()) delen.push(esc(mens(t.wie).naam), esc(afdNaam(t.afd)));
+  else if (t.wie !== S.kijker) delen.push(esc(mens(t.wie).naam));
+  delen.push(esc(t.deadline));
+  return delen.join(" · ");
+}
+function taakKaart(t, toonStatus = false) {
+  return `<li class="taak-rij ${t.status === "klaar" ? "is-klaar" : ""}">
     <button class="vink ${t.status}" data-actie="volgende-status" data-id="${t.id}" aria-label="Status wijzigen, nu ${statusNaam(t.status)}">${t.status === "klaar" ? ic("vink") : ""}</button>
-    <div class="taak-tekst">
-      <div class="taak-titel">${esc(t.titel)}</div>
-      <div class="taak-meta">
-        ${t.urgent ? '<span class="label urgent"><span class="stip"></span> Urgent</span>' : ""}
-        <span class="label ${t.status}">${statusNaam(t.status)}</span>
-        <span class="klein">${esc(mens(t.wie).naam)} · ${esc(afdNaam(t.afd))} · ${esc(t.deadline)}</span>
-      </div>
-      <div class="status-knoppen" role="group" aria-label="Status">${["open", "bezig", "klaar"].map((s) => `<button data-actie="zet-status" data-id="${t.id}" data-status="${s}" aria-pressed="${t.status === s}">${statusNaam(s)}</button>`).join("")}</div>
-    </div>
+    <button class="taak-open" data-actie="taak-open" data-id="${t.id}">
+      <span class="taak-titel">${t.urgent && t.status !== "klaar" ? '<span class="stip"></span>' : ""}${esc(t.titel)}</span>
+      <span class="taak-sub">${t.urgent && t.status !== "klaar" ? '<span class="urgent-woord">Urgent</span> · ' : ""}${toonStatus && t.status === "bezig" ? "Bezig · " : ""}${taakMeta(t)}</span>
+    </button>
   </li>`;
+}
+function taakVensterDetail(id) {
+  const t = S.taken.find((x) => x.id === id); if (!t) return;
+  openVenster(`<div class="rij" style="justify-content:space-between;align-items:flex-start"><h2 style="flex:1">${esc(t.titel)}</h2><button type="button" class="terug" data-actie="sluit" aria-label="Sluiten">✕</button></div>
+    <dl class="taak-detail">
+      <div><dt>Wie</dt><dd>${esc(mens(t.wie).naam)}</dd></div>
+      <div><dt>Afdeling</dt><dd>${esc(afdNaam(t.afd))}</dd></div>
+      <div><dt>Wanneer</dt><dd>${esc(t.deadline)}</dd></div>
+      ${t.urgent ? '<div><dt>Let op</dt><dd><span class="label urgent"><span class="stip"></span> Urgent</span></dd></div>' : ""}
+    </dl>
+    <div class="klein" style="margin-top:14px">Status</div>
+    <div class="status-knoppen" role="group" aria-label="Status">${["open", "bezig", "klaar"].map((st) => `<button data-actie="zet-status" data-id="${t.id}" data-status="${st}" aria-pressed="${t.status === st}">${statusNaam(st)}</button>`).join("")}</div>
+    ${magZien(t.kanaal) ? `<a class="knop licht breed" style="margin-top:14px" href="#/kanaal/${t.kanaal}" data-actie="sluit-link">${ic("kanalen")} Naar het kanaal ${esc(afdNaam(t.kanaal))}</a>` : ""}`);
 }
 function takenGegroepeerd(lijst) {
   if (!lijst.length) return `<div class="kaart leeg">Nog geen taken.</div>`;
   return ["open", "bezig", "klaar"].map((s) => {
     const deel = lijst.filter((t) => t.status === s).sort((a, b) => b.urgent - a.urgent);
     if (!deel.length) return "";
-    return `<div class="groep-kop">${statusNaam(s)} <span class="klein">${deel.length}</span></div><ul class="lijst">${deel.map(taakKaart).join("")}</ul>`;
+    return `<div class="groep-kop">${statusNaam(s)} <span class="klein">${deel.length}</span></div><ul class="rijen kaart">${deel.map((t) => taakKaart(t)).join("")}</ul>`;
   }).join("");
 }
 let takenFilter = "alle";
@@ -381,16 +394,16 @@ function paginaTaken() {
   if (isLeiding()) {
     const afds = AFDELINGEN.filter((a) => S.taken.some((t) => t.afd === a.id));
     const lijst = takenFilter === "alle" ? S.taken : S.taken.filter((t) => t.afd === takenFilter);
-    return `<div class="pagina-kop"><h1>Alle taken</h1><p>${openTaken(S.taken).length} open, waarvan ${openTaken(S.taken).filter((t) => t.urgent).length} urgent. Tik op het rondje om de status te wijzigen.</p></div>
+    return `<div class="pagina-kop"><h1>Alle taken</h1><p>${openTaken(S.taken).length} open, waarvan ${openTaken(S.taken).filter((t) => t.urgent).length} urgent. Tik op het rondje om af te vinken.</p></div>
       <div class="chips" role="group" aria-label="Filter op afdeling"><button class="chip" data-actie="filter" data-afd="alle" aria-pressed="${takenFilter === "alle"}">Alle</button>${afds.map((a) => `<button class="chip" data-actie="filter" data-afd="${a.id}" aria-pressed="${takenFilter === a.id}">${a.naam}</button>`).join("")}</div>
       ${takenGegroepeerd(lijst)}
       <div style="margin-top:18px"><button class="knop breed" data-actie="nieuwe-taak" data-afd="${takenFilter === "alle" ? "facilitair" : takenFilter}">${ic("plus")} Nieuwe taak</button></div>`;
   }
   const mijn = mijnTaken();
   const afdeling = S.taken.filter((t) => t.afd === ik().afd && t.wie !== S.kijker);
-  return `<div class="pagina-kop"><h1>Mijn taken</h1><p>Tik op het rondje: open, bezig, klaar.</p></div>
+  return `<div class="pagina-kop"><h1>Mijn taken</h1><p>Tik op het rondje om af te vinken.</p></div>
     ${takenGegroepeerd(mijn)}
-    ${afdeling.length ? `<div class="sectie"><div class="sectie-kop"><h2>Ook in ${esc(afdNaam(ik().afd))}</h2></div><ul class="lijst">${afdeling.map(taakKaart).join("")}</ul></div>` : ""}`;
+    ${afdeling.length ? `<div class="sectie"><div class="sectie-kop"><h2>Ook in ${esc(afdNaam(ik().afd))}</h2></div><ul class="rijen kaart">${afdeling.map((t) => taakKaart(t, true)).join("")}</ul></div>` : ""}`;
 }
 
 /* rooster */
@@ -558,8 +571,8 @@ function extraKaarten() {
 }
 
 function paginaMeer() {
-  const item = (id, naam, uitleg, icoon = id) => `<li><a class="kaart kanaal-rij" href="#/${id}"><span class="kanaal-icoon">${ic(icoon)}</span><span class="kanaal-tekst"><span class="vet" style="color:var(--donker)">${naam}</span><div class="klein">${uitleg}</div></span></a></li>`;
-  return `<div class="pagina-kop"><h1>Meer</h1></div><ul class="lijst">
+  const item = (id, naam, uitleg, icoon = id) => `<li><a class="kanaal-rij" href="#/${id}"><span class="kanaal-icoon">${ic(icoon)}</span><span class="kanaal-tekst"><span class="vet" style="color:var(--donker)">${naam}</span><div class="klein">${uitleg}</div></span></a></li>`;
+  return `<div class="pagina-kop"><h1>Meer</h1></div><ul class="rijen kaart">
     ${isLeiding() ? item("week", "Weekcijfers", "Hoe de week loopt", "grafiek") : ""}
     ${item("checklists", "Checklists", "Openen en sluiten per afdeling")}
     ${item("team", "Team", "Wie werkt er vandaag")}
@@ -568,7 +581,7 @@ function paginaMeer() {
   <section class="sectie"><div class="sectie-kop"><h2>Stijl van de app</h2></div><div class="kaart">${stijlKeuze()}<p class="klein" style="margin:10px 0 0">Standaard is de rustige stijl van de meeste teamapps. Paal 17 gebruikt de kleuren en letters van jullie eigen huisstijl.</p></div></section>
   <section class="sectie"><button class="knop breed" data-actie="tour-start">${ic("rondleiding")} Start de rondleiding</button></section>
   <section class="sectie"><div class="kaart"><h3>Over deze demo</h3><p style="margin:6px 0 12px">Alle namen en gegevens zijn verzonnen. Wat je hier doet, blijft alleen op dit apparaat.</p><button class="knop licht breed" data-actie="opnieuw">${ic("opnieuw")} Demo opnieuw beginnen</button></div></section>
-  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, met logo</p>`;
+  <p class="klein" style="text-align:center;margin-top:24px">Paal 17 Team · een voorbeeld van AutomatischWerk<br>Versie 20 december, compact</p>`;
 }
 
 /* ---------------- stijl van de app ---------------- */
@@ -755,6 +768,8 @@ document.addEventListener("click", (e) => {
   const zoekBericht = (kanaal, id) => (S.berichten[kanaal] || []).find((b) => b.id === id);
   switch (d.actie) {
     case "sluit": sluitVenster(); return;
+    case "sluit-link": sluitVenster(); return; // de link zelf navigeert
+    case "taak-open": taakVensterDetail(d.id); return;
     case "kanaal-tab": kanaalTab = d.tab; teken(); return;
     case "filter": takenFilter = d.afd; teken(); return;
     case "rooster-afd": roosterAfd = d.afd; teken(); return;
@@ -767,6 +782,7 @@ document.addEventListener("click", (e) => {
       const volg = { open: "bezig", bezig: "klaar", klaar: "open" };
       t.status = d.actie === "zet-status" ? d.status : volg[t.status];
       if (t.status === "klaar") toast(`Klaar: ${t.titel}`);
+      if (d.actie === "zet-status") sluitVenster();
       teken(); return;
     }
     case "maak-taak": {
