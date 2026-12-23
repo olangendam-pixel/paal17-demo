@@ -636,6 +636,8 @@ button.afd-rij:hover { background: var(--bg); }
 @media (max-width: 420px) {
   .merk-sub { display: none !important; }
   .kijker select { max-width: 172px; }
+}
+@media (max-width: 899px) {
   /* meldingen onderin, boven de menubalk, zodat de kop zichtbaar blijft */
   .melding { top: auto; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .2s ease, opacity .2s ease, visibility 0s linear .2s; border-radius: 14px; width: max-content; max-width: calc(100% - 32px); }
   .melding.zichtbaar { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform .2s ease, opacity .2s ease; }
@@ -669,3 +671,110 @@ button.afd-rij:hover { background: var(--bg); }
   .vertaal-link { padding-top: 10px; padding-bottom: 10px; margin-top: -6px; margin-bottom: -6px; }
 }
 @media (max-width: 380px) { .kal-dag { width: 38px; height: 38px; } .kal-raster { gap: 1px; } }
+
+/* ---------- compact op de telefoon (23 dec): kleiner en rustiger, tikvlakken blijven ruim ---------- */
+.week-lijst .dienst { padding: 8px 0; min-height: 44px; }
+.week-lijst .dienst-dag { width: 54px; text-align: left; white-space: nowrap; }
+.week-lijst .dienst-dag .n { font-size: 16px; }
+.week-lijst .dienst.nu .dienst-dag .d, .week-lijst .dienst.nu .dienst-dag .n, .week-lijst .dienst.nu .dienst-tijd { color: var(--primair); }
+.mijn-verzoeken { margin-top: 10px; font-size: 14px; }
+.mijn-verzoeken .rij { justify-content: space-between; padding: 6px 0 0; }
+.niet-werken { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--zacht); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.venster-uitleg { margin: 8px 0 0; }
+.verzoek-mist { margin: 8px 0 0; text-align: center; min-height: 18px; }
+@media (max-width: 899px) {
+  html[data-stijl] body { font-size: 14px; line-height: 1.4; }
+  html[data-stijl] h1, html[data-stijl] .chat-kop h1 { font-size: 21px !important; }
+  html[data-stijl] h2, html[data-stijl] .sectie-kop h2 { font-size: 15px; }
+  .klein, .taak-sub, .kanaal-tekst .voorbeeld { font-size: 12.5px; }
+  .inhoud { padding: 12px 14px 20px; }
+  .pagina-kop { margin-bottom: 12px; }
+  .pagina-kop p { margin-top: 2px; font-size: 13px; }
+  .sectie { margin-top: 16px; }
+  .sectie-kop { margin-bottom: 6px; }
+  .groep-kop { margin: 14px 0 6px; }
+  .kaart { padding: 11px 13px; }
+  .rijen { padding: 0 13px; }
+  .kaart.afd-blok { padding: 0; }
+  .lijst { gap: 8px; }
+  .kop { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; }
+  .merk-logo { height: 28px; }
+  .kijker select { min-height: 36px; padding-top: 3px; padding-bottom: 3px; }
+  /* menubalk onderin lager, en alles wat erop rust */
+  .nav-knop { min-height: 54px; font-size: 11px; gap: 2px; }
+  .nav-knop svg { width: 21px; height: 21px; }
+  .teller { top: 4px; min-width: 16px; height: 16px; line-height: 16px; font-size: 10px; padding: 0 4px; }
+  .hoofd { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .schrijf { bottom: calc(54px + env(safe-area-inset-bottom)); padding: 7px 14px; }
+  .schrijf input[type="text"] { min-height: 42px; padding: 0 14px; }
+  .verstuur, .camera, .urgent-knop { width: 42px; height: 42px; }
+  .melding { bottom: calc(66px + env(safe-area-inset-bottom)); padding: 10px 14px; font-size: 13px; }
+  .berichten { gap: 8px; padding-bottom: 84px; }
+  .bericht { padding: 9px 12px; }
+  .bericht-kop { font-size: 12.5px; }
+  .chat-kop { margin-bottom: 8px; }
+  .terug { width: 38px; height: 38px; }
+  .tabs { margin-bottom: 10px; }
+  .tab { padding: 8px 4px; }
+  /* Vandaag */
+  .welkom { padding: 13px 15px; }
+  .welkom h1 { margin-top: 0; padding-right: 104px; }
+  html[data-stijl] .welkom h1 { font-size: 19px !important; }
+  .welkom p { margin-top: 3px; }
+  .welkom-tour { top: 9px; right: 11px; padding: 4px 10px; min-height: 32px; font-size: 12px; }
+  .welkom-tour svg { width: 13px; height: 13px; }
+  .welkom::after { width: 130px; height: 130px; }
+  .weer-regel { margin-top: 8px; gap: 4px 12px; font-size: 13px; }
+  .weer-regel span { gap: 4px; }
+  .weer-regel svg { width: 15px; height: 15px; }
+  .weer-advies { margin-top: 4px; font-size: 12.5px; }
+  .cijfer .getal, .uren-kaart .getal { font-size: 20px; }
+  .cijfer .uitleg, .uren-kaart .uitleg { font-size: 12px; }
+  .grid-3 { gap: 8px; }
+  .uren-kaart, .rooster-keuze { margin-bottom: 10px; }
+  .komend { padding: 2px 13px 11px; }
+  .komend-rij { padding: 7px 0; }
+  .komend-rij .dienst-dag .n { font-size: 17px; }
+  .dienst-dag .d { font-size: 11px; }
+  /* lijsten */
+  .rijen .kanaal-rij { padding: 8px 0; gap: 10px; }
+  .rijen .kanaal-icoon { width: 32px; height: 32px; border-radius: 8px; }
+  .rijen .kanaal-icoon svg { width: 17px; height: 17px; }
+  .ongelezen, .teller-vast { min-width: 20px; height: 20px; font-size: 11px; padding: 0 6px; }
+  .taak-rij { padding: 7px 0; gap: 11px; }
+  .vink { width: 25px; height: 25px; }
+  .check .vink { width: 22px; height: 22px; }
+  .check { min-height: 44px; padding: 9px 0; }
+  .avatar { width: 34px; height: 34px; font-size: 13px; }
+  .team-rij { padding: 5px 0; }
+  .team-rij .mini-knop { width: 40px; height: 40px; }
+  /* knoppen */
+  .knop { min-height: 42px; font-size: 14px; }
+  .knop.klein { min-height: 38px; font-size: 13px; }
+  .chip { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .keuze button, .rooster-keuze button { min-height: 38px; }
+  .label { font-size: 11px; padding: 2px 7px; }
+  /* rooster */
+  a.kaart.verzoek-balk { padding: 9px 13px; margin-bottom: 10px; }
+  .afd-kop { padding: 4px 8px 4px 12px; gap: 8px; }
+  .afd-icoon { width: 20px; }
+  .dienst-plus { width: 36px; height: 36px; border: 0; background: none; }
+  .afd-rij { padding: 9px 12px; min-height: 40px; }
+  .week-cel { min-height: 40px; font-size: 12.5px; }
+  .kalender { padding: 10px; }
+  .kal-titel { margin-bottom: 6px; }
+  .kal-dag { width: 36px; height: 36px; font-size: 13px; }
+  .kal-raster { gap: 1px; }
+  .kal-uitleg { margin-top: 8px; }
+  /* vensters */
+  .venster-blok { padding: 16px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .veld { gap: 4px; margin-top: 11px; }
+  .veld input, .veld select { min-height: 42px; }
+  .veld textarea { min-height: 64px; padding: 9px 12px; }
+  .schakel { padding: 9px 12px; margin-top: 11px; }
+  .venster-knoppen { margin-top: 14px; }
+  .tour { top: 52px; padding: 11px 13px 12px; margin-top: 0; margin-bottom: 12px; }
+  .tour-titel { font-size: 15px; }
+  .tour p { font-size: 13px; margin-bottom: 8px; }
+}
+@media (max-width: 400px) { html[data-stijl] .welkom h1 { font-size: 17px !important; } .welkom-tour { padding: 4px 8px; } }
